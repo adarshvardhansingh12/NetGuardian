@@ -204,7 +204,7 @@ def is_broadcast_or_multicast(mac):
     (used by protocols like mDNS/UPnP, not real computers/phones).
     """
     mac = mac.lower()
-    if mac == "ff:ff:ff:ff:ff:ff":
+    if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}",mac) or int(mac[:2],16)&1 or mac == "00:00:00:00:00:00":
         return True
     if mac.startswith("01:00:5e"):  # IPv4 multicast range
         return True
@@ -225,7 +225,7 @@ def get_devices_from_arp_table():
 
     try:
         if system == "Windows":
-            output = subprocess.check_output(["arp", "-a"], text=True)
+            output = subprocess.check_output(["arp", "-a"], text=True, timeout=5)
             # Example line: "  192.168.1.5           aa-bb-cc-dd-ee-ff     dynamic"
             for line in output.splitlines():
                 match = re.search(
@@ -238,7 +238,7 @@ def get_devices_from_arp_table():
                         devices.append({"ip": ip, "mac": mac})
         else:
             # macOS and Linux both support `arp -a`
-            output = subprocess.check_output(["arp", "-a"], text=True)
+            output = subprocess.check_output(["arp", "-a"], text=True, timeout=5)
             # Example line: "? (192.168.1.5) at aa:bb:cc:dd:ee:ff on en0 ..."
             for line in output.splitlines():
                 match = re.search(
@@ -250,38 +250,30 @@ def get_devices_from_arp_table():
                     if not is_broadcast_or_multicast(mac):
                         devices.append({"ip": ip, "mac": mac})
 
-    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+    except (subprocess.SubprocessError, OSError) as e:
         print(f"[scanner] Could not read ARP table: {e}")
 
     return devices
 
 
-def get_local_subnet():
-    """
-    Auto-detects your local subnet in CIDR form (e.g. "192.168.29.0/24")
-    based on your machine's own IP address, instead of requiring you to
-    hardcode it. Assumes a standard /24 home network, which covers the
-    vast majority of home/personal Wi-Fi setups.
-    """
+def get_local_subnet(interface=''):
+    import ipaddress, psutil
     try:
-        # This doesn't actually send anything — it's a trick to get the
-        # local IP by "connecting" to a public address and inspecting
-        # which local interface the OS would use.
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("8.8.8.8", 80))
-        local_ip = s.getsockname()[0]
-        s.close()
-
-        # Assume /24: keep the first three octets, zero out the last
-        octets = local_ip.split(".")
-        subnet = f"{octets[0]}.{octets[1]}.{octets[2]}.0/24"
-        return subnet
-    except Exception as e:
-        print(f"[scanner] Could not auto-detect subnet: {e}")
-        return None
+        if not interface:
+            with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+                sock.connect(('192.0.2.1',80)); local_ip=sock.getsockname()[0]
+        else: local_ip=None
+        for name, addresses in psutil.net_if_addrs().items():
+            if interface and name!=interface: continue
+            for addr in addresses:
+                if addr.family==socket.AF_INET and addr.netmask and (interface or addr.address==local_ip):
+                    network=ipaddress.IPv4Network((addr.address,addr.netmask),strict=False)
+                    if network.is_private and not network.is_loopback and not network.is_link_local and network.num_addresses<=4096: return str(network)
+    except Exception as exc: print(f'[scanner] Interface detection failed: {exc}')
+    return None
 
 
-def get_devices_active_scan(subnet=None, timeout=3):
+def get_devices_active_scan(subnet=None, timeout=3, interface=""):
     """
     ACTIVE SCAN MODE — requires: pip install scapy, running with
     admin/root privileges, and (on Windows) Npcap installed
@@ -299,7 +291,7 @@ def get_devices_active_scan(subnet=None, timeout=3):
     above, and the rest of the tool keeps working fine without it.
     """
     if subnet is None:
-        subnet = get_local_subnet()
+        subnet = get_local_subnet(interface)
         if subnet is None:
             print("[scanner] Skipping active scan — could not determine subnet.")
             return []
@@ -316,7 +308,7 @@ def get_devices_active_scan(subnet=None, timeout=3):
         broadcast = Ether(dst="ff:ff:ff:ff:ff:ff")
         packet = broadcast / arp_request
 
-        answered, _ = srp(packet, timeout=timeout, verbose=False)
+        answered, _ = srp(packet, timeout=timeout, verbose=False, inter=0.01, **({"iface": interface} if interface else {}))
 
         devices = []
         for sent, received in answered:
@@ -331,7 +323,7 @@ def get_devices_active_scan(subnet=None, timeout=3):
               "Close this terminal and re-open PowerShell as Administrator, "
               "then run this again.")
         return []
-    except OSError as e:
+    except Exception as e:
         print(f"[scanner] Active scan failed — is Npcap installed? "
               f"Download from https://npcap.com. Error: {e}")
         return []
@@ -345,10 +337,28 @@ def lookup_vendor(mac, allow_online_fallback=True):
     allow_online_fallback is True, tries the online API as a second pass
     (covers the full IEEE registry, but needs internet + is rate-limited).
     """
+    # Locally administered addresses (including randomized Wi-Fi MACs) do
+    # not reliably identify the hardware manufacturer.
+    if is_broadcast_or_multicast(mac) or int(mac[:2], 16) & 2:
+        return "unknown"
+    # Use Scapy's installed Wireshark-derived registry first; support both
+    # its current and older APIs. No remote lookup is needed by the scanner.
+    try:
+        from scapy.data import MANUFDB
+        if hasattr(MANUFDB, "lookup"):
+            pair = MANUFDB.lookup(mac)
+            vendor = pair[1] if pair else None
+        else:
+            vendor = MANUFDB._get_manuf(mac)
+        if vendor and str(vendor).lower() not in (mac.lower(), "unknown", "none"):
+            return str(vendor)
+    except Exception:
+        pass
     vendor = oui_database.lookup_vendor(mac)
     if vendor != "unknown" or not allow_online_fallback:
         return vendor
     return lookup_vendor_online(mac)
+
 
 
 if __name__ == "__main__":

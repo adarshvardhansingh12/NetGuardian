@@ -1,0 +1,61 @@
+test_capture_collects_ports_for_port_scan_heuristic (test_attack_intelligence.PacketIntelligenceTests.test_capture_collects_ports_for_port_scan_heuristic) ... skipped 'Scapy not installed'
+test_cache_does_not_refresh (test_core.Core.test_cache_does_not_refresh) ... ok
+test_cache_to_active (test_core.Core.test_cache_to_active) ... ok
+test_cleanup (test_core.Core.test_cleanup) ... ok
+test_cooldown (test_core.Core.test_cooldown) ... ok
+test_cycle_integrates (test_core.Core.test_cycle_integrates) ... ok
+test_device_update (test_core.Core.test_device_update) ... ok
+test_history_filters_invalid_samples (test_core.Core.test_history_filters_invalid_samples) ... ok
+test_idempotent_schema (test_core.Core.test_idempotent_schema) ... ok
+test_legacy_schema_migration (test_core.Core.test_legacy_schema_migration) ... ok
+test_merge_filters_unrelated_and_multicast (test_core.Core.test_merge_filters_unrelated_and_multicast) ... ok
+test_ml_alert_on_extreme (test_core.Core.test_ml_alert_on_extreme) ... ok
+test_ml_real_fit_and_score (test_core.Core.test_ml_real_fit_and_score) ... ok
+test_ml_warmup (test_core.Core.test_ml_warmup) ... ok
+test_no_capture_no_spike (test_core.Core.test_no_capture_no_spike) ... ok
+test_port_scan_observation_creates_structured_incident (test_core.Core.test_port_scan_observation_creates_structured_incident) ... ok
+test_port_scan_threshold_settings (test_core.Core.test_port_scan_threshold_settings) ... ok
+test_protocol_snapshot_replaces_stale (test_core.Core.test_protocol_snapshot_replaces_stale) ... ok
+test_runtime_and_history (test_core.Core.test_runtime_and_history) ... ok
+test_settings_reject_bad_input (test_core.Core.test_settings_reject_bad_input) ... ok
+test_spike_and_normal (test_core.Core.test_spike_and_normal) ... ok
+test_threat_indicator_lifecycle (test_core.Core.test_threat_indicator_lifecycle) ... ok
+test_threat_indicator_match_creates_incident (test_core.Core.test_threat_indicator_match_creates_incident) ... ok
+test_traffic_only_discovery (test_core.Core.test_traffic_only_discovery) ... ok
+test_trust (test_core.Core.test_trust) ... ok
+test_authenticated_dashboard (test_dashboard.Dashboard.test_authenticated_dashboard) ... skipped 'Flask not installed'
+test_csrf (test_dashboard.Dashboard.test_csrf) ... skipped 'Flask not installed'
+test_incident_detail_enrichment (test_dashboard.Dashboard.test_incident_detail_enrichment) ... skipped 'Flask not installed'
+test_reports (test_dashboard.Dashboard.test_reports) ... skipped 'Flask not installed'
+test_settings (test_dashboard.Dashboard.test_settings) ... skipped 'Flask not installed'
+test_threat_intel_api (test_dashboard.Dashboard.test_threat_intel_api) ... skipped 'Flask not installed'
+test_unauthorized (test_dashboard.Dashboard.test_unauthorized) ... skipped 'Flask not installed'
+test_auth_invalid_and_unknown (test_hourly_traffic.HourlyTrafficAPI.test_auth_invalid_and_unknown) ... skipped 'Flask not installed'
+test_authenticated_payload (test_hourly_traffic.HourlyTrafficAPI.test_authenticated_payload) ... skipped 'Flask not installed'
+test_aggregation_and_device_isolation (test_hourly_traffic.HourlyTrafficDB.test_aggregation_and_device_isolation) ... ok
+test_date_boundary_old_future_excluded (test_hourly_traffic.HourlyTrafficDB.test_date_boundary_old_future_excluded) ... ok
+test_empty_known_device_and_unknown (test_hourly_traffic.HourlyTrafficDB.test_empty_known_device_and_unknown) ... ok
+test_missing_zero_and_invalid (test_hourly_traffic.HourlyTrafficDB.test_missing_zero_and_invalid) ... ok
+test_cache_no_name_query (test_identity.IdentityTests.test_cache_no_name_query) ... ok
+test_name_enrichment (test_identity.IdentityTests.test_name_enrichment) ... ok
+test_registry (test_identity.IdentityTests.test_registry) ... ok
+test_unknown_fallback (test_identity.IdentityTests.test_unknown_fallback) ... ok
+test_dhcp_database_preserves_trust (test_weeks_2_to_8.WeekTests.test_dhcp_database_preserves_trust) ... ok
+test_dhcp_nonrequest_ignored (test_weeks_2_to_8.WeekTests.test_dhcp_nonrequest_ignored) ... ok
+test_dhcp_request_metadata (test_weeks_2_to_8.WeekTests.test_dhcp_request_metadata) ... ok
+test_discord_validation (test_weeks_2_to_8.WeekTests.test_discord_validation) ... ok
+test_mdns_enrichment (test_weeks_2_to_8.WeekTests.test_mdns_enrichment) ... ok
+test_notification_threshold_and_privacy (test_weeks_2_to_8.WeekTests.test_notification_threshold_and_privacy) ... ok
+test_real_dhcp_packet (test_weeks_2_to_8.WeekTests.test_real_dhcp_packet) ... skipped 'Scapy missing'
+test_ws_origin (test_weeks_2_to_8.WeekTests.test_ws_origin) ... skipped 'Flask missing'
+
+----------------------------------------------------------------------
+Ran 50 tests in 0.308s
+
+OK (skipped=12)
+
+Additional verification:
+- Python compilation and JavaScript syntax checks passed.
+- Node frontend function tests passed with a DOM test double (not actual browser rendering).
+- Real browser rendering not verified: Chromium executable unavailable.
+- Flask and Scapy-dependent tests skipped in this environment; rerun on configured Windows PC.

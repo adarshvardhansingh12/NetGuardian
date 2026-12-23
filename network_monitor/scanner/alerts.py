@@ -1,72 +1,67 @@
-"""
-alerts.py
-Sends notifications when the detector flags something. Two options are
-provided — pick whichever is easier for your team to set up:
+"""Optional, opt-in external notices. No raw network identifiers sent by default."""
+import os, json, smtplib, ssl, urllib.request, re, threading, queue
+from pathlib import Path
+from email.message import EmailMessage
+CONFIG=Path(__file__).resolve().parents[1]/'data'/'notifications.json'
+LEVELS={'info':0,'low':1,'medium':2,'high':3,'critical':4}
+_jobs=queue.Queue(maxsize=64); _worker=None; _lock=threading.Lock()
 
-1. EMAIL (SMTP) — works with Gmail if you generate an "App Password"
-2. DISCORD/SLACK WEBHOOK — usually faster to set up for a demo, no email
-   credentials needed at all
+def config():
+    try: c=json.loads(CONFIG.read_text(encoding='utf-8')) if CONFIG.exists() else {}
+    except (ValueError,OSError): c={}
+    return {**c, **{k:os.environ[e] for k,e in [('webhook','NETGUARDIAN_DISCORD_WEBHOOK'),('user','NETGUARDIAN_SMTP_USER'),('password','NETGUARDIAN_SMTP_PASSWORD'),('recipient','NETGUARDIAN_ALERT_RECIPIENT')] if os.getenv(e)}}
 
-Both are optional. If you don't configure either, alerts still get saved
-to the database and show up on the dashboard — notifications are a bonus
-layer on top, not a requirement for the core project to work.
-"""
-
-import json
-import smtplib
-import urllib.request
-from email.mime.text import MIMEText
-
-# ---- Fill these in when you're ready to enable notifications ----
-SMTP_SERVER = "smtp.gmail.com"
-SMTP_PORT = 587
-SMTP_USERNAME = ""          # e.g. "yourteam@gmail.com"
-SMTP_APP_PASSWORD = ""      # Gmail "App Password", not your normal password
-ALERT_RECIPIENT = ""        # where alerts get sent
-
-DISCORD_WEBHOOK_URL = ""    # e.g. "https://discord.com/api/webhooks/..."
-
-
-def send_email_alert(subject, message):
-    if not (SMTP_USERNAME and SMTP_APP_PASSWORD and ALERT_RECIPIENT):
-        print("[alerts] Email not configured — skipping email alert.")
-        return
-
-    msg = MIMEText(message)
-    msg["Subject"] = subject
-    msg["From"] = SMTP_USERNAME
-    msg["To"] = ALERT_RECIPIENT
-
+def send_email_alert(subject,message,c=None):
+    c=config() if c is None else c
+    if not all(c.get(k) for k in ('user','password','recipient')): return 'not configured'
     try:
-        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
-            server.starttls()
-            server.login(SMTP_USERNAME, SMTP_APP_PASSWORD)
-            server.send_message(msg)
-        print("[alerts] Email alert sent.")
-    except Exception as e:
-        print(f"[alerts] Failed to send email: {e}")
+        msg=EmailMessage(); msg['Subject']=subject; msg['From']=c['user']; msg['To']=c['recipient']; msg.set_content(message)
+        with smtplib.SMTP('smtp.gmail.com',587,timeout=10) as server:
+            server.ehlo(); server.starttls(context=ssl.create_default_context()); server.ehlo(); server.login(c['user'],c['password']); server.send_message(msg)
+        return 'sent'
+    except Exception as exc: return 'failed: '+type(exc).__name__
 
+def valid_webhook(url):
+    return bool(re.fullmatch(r'https://discord\.com/api/webhooks/\d+/[A-Za-z0-9_.-]+',url or ''))
 
-def send_discord_alert(message):
-    if not DISCORD_WEBHOOK_URL:
-        print("[alerts] Discord webhook not configured — skipping.")
-        return
-
-    payload = json.dumps({"content": f":rotating_light: {message}"}).encode("utf-8")
-    req = urllib.request.Request(
-        DISCORD_WEBHOOK_URL,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-    )
+def send_discord_alert(message,c=None):
+    c=config() if c is None else c; url=c.get('webhook','')
+    if not url: return 'not configured'
+    if not valid_webhook(url): return 'invalid webhook URL'
     try:
-        urllib.request.urlopen(req, timeout=5)
-        print("[alerts] Discord alert sent.")
-    except Exception as e:
-        print(f"[alerts] Failed to send Discord alert: {e}")
+        payload=json.dumps({'content':message[:1800],'allowed_mentions':{'parse':[]}}).encode()
+        req=urllib.request.Request(url,data=payload,headers={'Content-Type':'application/json','User-Agent':'NetGuardian/2.1'})
+        with urllib.request.urlopen(req,timeout=10) as response:
+            return 'sent' if 200<=response.status<300 else 'failed: HTTP response'
+    except Exception as exc: return 'failed: '+type(exc).__name__
 
+def classify(message):
+    for prefix,kind,level in [('Newly observed','NEW_DEVICE','info'),('Unreviewed device','QUIET_HOURS','low'),('Traffic volume','TRAFFIC_OUTLIER','medium'),('Isolation Forest','ML_ANOMALY','medium'),('Multiple MAC','IP_MAC_CONFLICT','medium'),('Possible port scan','PORT_SCAN_SUSPECTED','high'),('Observed traffic from','MALICIOUS_IP_MATCH','high')]:
+        if message.startswith(prefix): return kind,level
+    return 'OBSERVATION','info'
 
-def dispatch(message, subject="Network Monitor Alert"):
-    """Call this from your main loop whenever the detector triggers something."""
-    print(f"[ALERT] {message}")
-    send_email_alert(subject, message)
-    send_discord_alert(message)
+def deliver(kind,level,c=None):
+    c=config() if c is None else c
+    body=f'NetGuardian | {kind} | {level.upper()} | Review the local dashboard. Advisory observation, not a confirmed attack.'
+    out={}
+    for name,threshold,send in [('Discord',c.get('discord_min','medium'),lambda:send_discord_alert(body,c)),('Email',c.get('email_min','medium'),lambda:send_email_alert('NetGuardian '+level.upper(),body,c))]:
+        out[name]=send() if LEVELS.get(level,0)>=LEVELS.get(threshold,2) else 'below threshold'
+    return out
+
+def _run():
+    while True:
+        kind,level=_jobs.get()
+        try: print('[notifications]',deliver(kind,level),flush=True)
+        except Exception: print('[notifications] delivery failed',flush=True)
+        finally: _jobs.task_done()
+
+def dispatch(message,subject='NetGuardian Alert'):
+    global _worker
+    print('[ALERT]',message,flush=True)
+    c=config()
+    if not (c.get('webhook') or c.get('user')): return
+    with _lock:
+        if _worker is None or not _worker.is_alive():
+            _worker=threading.Thread(target=_run,daemon=True); _worker.start()
+    try: _jobs.put_nowait(classify(message))
+    except queue.Full: print('[notifications] queue full; alert remains in local DB',flush=True)

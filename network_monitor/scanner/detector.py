@@ -1,79 +1,20 @@
-"""
-detector.py
-The "brain" of the project. Takes a freshly scanned device list and decides
-whether anything is suspicious, using simple rule-based logic first.
-
-Rules implemented (each is a separate function so your team can add more):
-1. NEW_DEVICE      -> a MAC address never seen before joins the network
-2. NOT_BASELINE     -> a known-but-not-trusted device is active outside expected hours
-3. TRAFFIC_OUTLIER  -> a device is transferring far more data than its own history
-
-This file intentionally keeps thresholds as named constants at the top —
-tune these during Phase 3 testing instead of hunting through the logic.
-"""
-
+"""Conservative advisory rules; an anomaly is not proof of an intrusion."""
 from datetime import datetime
-import db
+from statistics import median
+import db, settings
 
-# ---- Tunable thresholds (adjust these during testing) ----
-TRAFFIC_OUTLIER_MULTIPLIER = 3.0   # flag if traffic is 3x a device's own average
-QUIET_HOURS_START = 1              # 1 AM
-QUIET_HOURS_END = 5                # 5 AM
-
-
-def check_new_device(mac, ip, is_first_seen):
-    """Rule 1: flag any device we have never seen before."""
-    if is_first_seen:
-        message = f"New device joined the network: {mac} ({ip})"
-        db.create_alert(mac, ip, "NEW_DEVICE", message)
-        return message
-    return None
-
-
-def check_quiet_hours_activity(mac, ip):
-    """Rule 2: flag a non-baseline device that's active during unusual hours."""
-    now = datetime.now()
-    if QUIET_HOURS_START <= now.hour < QUIET_HOURS_END:
-        if not db.is_baseline_device(mac):
-            message = (
-                f"Non-trusted device active during quiet hours "
-                f"({now.strftime('%H:%M')}): {mac} ({ip})"
-            )
-            db.create_alert(mac, ip, "QUIET_HOURS", message)
-            return message
-    return None
-
-
-def check_traffic_outlier(mac, ip, current_bytes):
-    """Rule 3: flag if current traffic is far above this device's own average."""
-    average = db.get_average_bytes_for_device(mac)
-    if average > 0 and current_bytes > average * TRAFFIC_OUTLIER_MULTIPLIER:
-        message = (
-            f"Unusual traffic spike from {mac} ({ip}): "
-            f"{current_bytes} bytes vs. average {average:.0f}"
-        )
-        db.create_alert(mac, ip, "TRAFFIC_OUTLIER", message)
-        return message
-    return None
-
-
-def run_all_checks(mac, ip, is_first_seen, current_bytes=0):
-    """
-    Runs every detection rule for a single device and returns a list of
-    triggered alert messages (empty list = nothing suspicious).
-    """
-    triggered = []
-
-    result = check_new_device(mac, ip, is_first_seen)
-    if result:
-        triggered.append(result)
-
-    result = check_quiet_hours_activity(mac, ip)
-    if result:
-        triggered.append(result)
-
-    result = check_traffic_outlier(mac, ip, current_bytes)
-    if result:
-        triggered.append(result)
-
-    return triggered
+def run_all_checks(mac, ip, is_first_seen, current_bytes=0, capture_valid=True, config=None):
+    cfg=config or settings.load(); messages=[]
+    def emit(kind,msg,level,details=None):
+        if db.create_alert(mac,ip,kind,msg,level,cfg['cooldown_seconds'],details=details): messages.append(msg)
+    base_details={"source_ip":ip,"source_mac":mac,"evidence":"local network device observation"}
+    if is_first_seen: emit('NEW_DEVICE',f'Newly observed device {mac} ({ip}); verify its identity.','info',base_details)
+    h=datetime.now().hour; a,b=cfg['quiet_start'],cfg['quiet_end']; quiet=(a<=h<b if a<b else h>=a or h<b) if a!=b else False
+    if quiet and not db.is_baseline_device(mac): emit('QUIET_HOURS',f'Unreviewed device observed during quiet hours: {mac} ({ip}).','low',{**base_details,'evidence':f'Observed at local hour {h}; configured quiet window {a:02d}:00 to {b:02d}:00'})
+    if capture_valid:
+        samples=[r[0] for r in db.get_feature_history(mac,60) if r[0]>0]
+        if len(samples)>=10:
+            baseline=median(samples); mad=median(abs(x-baseline) for x in samples)
+            threshold=max(cfg['min_spike_bytes'], baseline*cfg['spike_multiplier'],baseline+8*max(mad,1))
+            if current_bytes>threshold: emit('TRAFFIC_OUTLIER',f'Traffic volume above baseline for {mac} ({ip}): {current_bytes:,} bytes vs median {baseline:,.0f}. Review normal downloads first.','medium',{**base_details,'bytes':int(current_bytes),'baseline_median_bytes':round(float(baseline),2),'threshold_bytes':round(float(threshold),2),'evidence':'Current capture interval exceeded the per-device median/MAD threshold'})
+    return messages

@@ -3,13 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sentinel | Network Monitor & Intrusion Detection</title>
+    <title>NetGuardian | Lightweight Device & Anomaly Monitoring</title>
     <!-- Modern Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Chart.js for high-fidelity visualization -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
     <style>
         :root {
@@ -789,6 +785,10 @@
             border: 1px solid rgba(148, 163, 184, 0.3);
             color: var(--text-secondary);
         }
+        .alert-badge.HIGH,.alert-badge.CRITICAL {background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.4);color:#fb7185}
+        .alert-badge.MEDIUM {background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.35);color:#fbbf24}
+        .alert-badge.PORT_SCAN_SUSPECTED,.alert-badge.MALICIOUS_IP_MATCH {background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.4);color:#fb7185}
+        .alert-badge.IP_MAC_CONFLICT,.alert-badge.QUIET_HOURS {background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.35);color:#fbbf24}
 
         .alert-msg {
             max-width: 580px;
@@ -902,7 +902,42 @@
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(148, 163, 184, 0.4);
         }
-    </style>
+
+        .ng-intel-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+        .ng-intel-kpi{background:rgba(20,31,54,.72);border:1px solid var(--border-subtle);border-radius:10px;padding:14px}
+        .ng-intel-kpi small{display:block;color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+        .ng-intel-kpi strong{display:block;color:#f8fafc;font-size:25px;margin-top:4px}
+        .ng-intel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+        .ng-chart-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(90px,2fr) 32px;align-items:center;gap:10px;margin:12px 0;font-size:12px;color:#cbd5e1}
+        .ng-chart-track{height:9px;background:#1e293b;border-radius:999px;overflow:hidden}
+        .ng-chart-fill{height:100%;background:linear-gradient(90deg,#06b6d4,#3b82f6);border-radius:999px;min-width:2px}
+        .ng-incident-detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+        .ng-detail-item{background:#0b1220;border:1px solid #26354b;border-radius:8px;padding:10px;overflow-wrap:anywhere}
+        .ng-detail-item small{display:block;color:#94a3b8;font-size:10px;text-transform:uppercase}
+        .ng-detail-item strong{display:block;color:#e2e8f0;font-size:12px;margin-top:4px}
+        .ng-mitigation{padding-left:20px;color:#cbd5e1;line-height:1.65}
+        .ng-ioc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;margin:14px 0}
+        .ng-ioc-form label{display:block;color:#94a3b8;font-size:11px;margin-bottom:5px}
+        .ng-ioc-form input,.ng-ioc-form select{width:100%;background:#0b1220;border:1px solid #334155;border-radius:7px;color:#f8fafc;padding:9px;font-size:12px}
+        .ng-warning-note{font-size:12px;color:#fbbf24;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);padding:10px;border-radius:8px;line-height:1.5}
+        @media(max-width:700px){.app-container{padding:14px}.ng-chart-row{grid-template-columns:100px 1fr 25px}}
+    
+        .ng-hourly-controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; }
+        .ng-hourly-controls label { display:flex; flex-direction:column; gap:6px; color:var(--text-secondary); font-size:12px; }
+        .ng-hourly-controls select { max-width:min(460px, 82vw); }
+        .ng-hourly-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:12px 0 18px; }
+        .ng-hourly-chart { background:#0b1220; border:1px solid var(--border-color,#263547); border-radius:12px; overflow-x:auto; }
+        .ng-hourly-chart svg { display:block; width:100%; min-width:700px; height:auto; }
+        .ng-hourly-mark:focus rect { stroke:#fff; stroke-width:2; }
+        .ng-hourly-detail { color:var(--text-secondary); font-size:12px; margin-top:10px; min-height:20px; }
+        .ng-hourly-note { color:var(--text-muted); font-size:12px; line-height:1.6; margin:10px 0; }
+        .ng-hourly-legend { display:flex; flex-wrap:wrap; gap:18px; font-size:12px; color:var(--text-secondary); margin:10px 0; }
+        .ng-hourly-key { display:inline-block; width:12px; height:12px; margin-right:5px; border-radius:3px; vertical-align:-1px; }
+        .ng-hourly-details { margin-top:18px; color:var(--text-secondary); }
+        .ng-hourly-details summary { cursor:pointer; padding:8px 0; }
+
+</style>
+<link rel="icon" href="data:,">
 </head>
 <body>
 
@@ -918,15 +953,15 @@
                 </svg>
             </div>
             <div class="brand-title">
-                <h1>SENTINEL <span>PRO</span></h1>
-                <div class="brand-subtitle">Autonomous Local Network Telemetry & Anomaly Detection</div>
+                <h1>NET<span>GUARDIAN</span></h1>
+                <div class="brand-subtitle">Lightweight Device &amp; Anomaly Monitoring</div>
             </div>
         </div>
 
         <div class="header-actions">
             <div class="live-status-pill">
                 <div class="pulse-dot"></div>
-                <span id="header-status-text">Network Engine Online</span>
+                <span id="header-status-text">Waiting for scanner</span>
             </div>
 
             <!-- Auto-refresh interval selector & countdown -->
@@ -960,7 +995,12 @@
                 </svg>
             </button>
         </div>
-    </header>
+    </header><section style="margin:18px 2%;padding:18px;background:#111a2a;border:1px solid #26354b;border-radius:12px;color:#cbd5e1">
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><strong style="color:white">NetGuardian monitoring tools</strong><a href="/report.csv" class="btn btn-secondary">Export CSV</a><a href="/report.pdf" class="btn btn-secondary">Export PDF</a><button class="btn btn-secondary" onclick="openSettings()">Detection settings</button></div>
+<p id="ng-status" style="margin:12px 0">Loading scanner status…</p><p id="ng-ml" style="margin:8px 0"></p><p id="ng-identity" style="margin:8px 0"></p><p id="ng-ws" style="margin:8px 0">WebSocket: connecting…</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:16px"><div><strong>Observed traffic history</strong><p style="font-size:12px">Bytes per second, last 120 capture intervals</p><svg id="ng-history" viewBox="0 0 500 140" style="width:100%;background:#0b1220;border-radius:8px" role="img" aria-label="Observed traffic history"></svg><p id="ng-history-label"></p></div><div><strong>Logical network view</strong><p style="font-size:12px">Observed endpoints around monitor; links are not verified physical connections.</p><svg id="ng-topology" viewBox="0 0 500 250" style="width:100%;background:#0b1220;border-radius:8px" role="img" aria-label="Logical network view"></svg><p id="ng-topology-label"></p></div></div>
+<dialog id="ng-settings" style="background:#101827;color:white;border:1px solid #415269;border-radius:12px;padding:20px;max-height:85vh;max-width:90vw;overflow:auto"><h2>Scanner settings</h2><p>Apply changes by restarting the scanner.</p><form id="ng-settings-form"></form><p id="ng-settings-msg"></p><button class="btn btn-secondary" onclick="saveSettings()">Save</button> <button class="btn btn-secondary" onclick="document.getElementById('ng-settings').close()">Close</button></dialog>
+</section>
 
     <!-- Top KPI Executive Metrics Grid -->
     <section class="metrics-grid">
@@ -986,7 +1026,7 @@
         <!-- Metric 2: Security Alerts -->
         <div class="metric-card alerts">
             <div class="metric-top">
-                <span class="metric-title">Security Incidents</span>
+                <span class="metric-title">Security Observations</span>
                 <div class="metric-icon-badge rose">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/>
@@ -1005,7 +1045,7 @@
         <!-- Metric 3: Monitored Traffic -->
         <div class="metric-card traffic">
             <div class="metric-top">
-                <span class="metric-title">Observed Bandwidth</span>
+                <span class="metric-title">Captured Traffic Volume</span>
                 <div class="metric-icon-badge purple">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
@@ -1099,6 +1139,11 @@
                 Devices Inventory
                 <span class="tab-badge" id="tab-badge-devices">0</span>
             </button>
+
+            <button class="tab-btn" id="tab-btn-hourly" onclick="switchTab('hourly')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18M7 17v-4m5 4V7m5 10v-8"/></svg>
+                Hourly Traffic
+            </button>
             <button class="tab-btn" id="tab-btn-alerts" onclick="switchTab('alerts')">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -1107,6 +1152,11 @@
                 </svg>
                 Security Alerts
                 <span class="tab-badge" id="tab-badge-alerts">0</span>
+            </button>
+            <button class="tab-btn" id="tab-btn-intelligence" onclick="switchTab('intelligence')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                Attack Intelligence
+                <span class="tab-badge" id="tab-badge-intelligence">0</span>
             </button>
             <button class="tab-btn" id="tab-btn-packets" onclick="switchTab('packets')">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1169,6 +1219,49 @@
         </div>
     </div>
 
+
+    <!-- Per-device hourly observed traffic -->
+    <div class="panel" id="tab-content-hourly" style="display:none;">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Hourly Device Traffic</div>
+                <div class="panel-subtitle">Compare observed traffic hour by hour for any discovered device.</div>
+            </div>
+            <div class="ng-hourly-controls">
+                <label for="ng-hourly-device">Device
+                    <select class="select-dark" id="ng-hourly-device" onchange="refreshHourlyTraffic(true)"><option value="">No devices yet</option></select>
+                </label>
+                <label for="ng-hourly-metric">Graph metric
+                    <select class="select-dark" id="ng-hourly-metric" onchange="renderHourlyTraffic()"><option value="bytes">Observed bytes</option><option value="packets">Observed packets</option></select>
+                </label>
+                <button class="btn btn-secondary btn-sm" type="button" onclick="refreshHourlyTraffic(true)">Refresh graph</button>
+            </div>
+        </div>
+        <div class="ng-hourly-kpis">
+            <div class="ng-intel-kpi"><small>Observed traffic</small><strong id="ng-hourly-total">—</strong></div>
+            <div class="ng-intel-kpi"><small>Observed packets</small><strong id="ng-hourly-packets">—</strong></div>
+            <div class="ng-intel-kpi"><small>Peak traffic hour</small><strong id="ng-hourly-peak" style="font-size:17px">—</strong></div>
+            <div class="ng-intel-kpi"><small>Hours with observations</small><strong id="ng-hourly-coverage">—</strong></div>
+        </div>
+        <p id="ng-hourly-period" class="ng-hourly-note" aria-live="polite">Choose a device to see its last 24 clock-hour buckets.</p>
+        <div class="ng-hourly-chart">
+            <svg id="ng-hourly-chart" viewBox="0 0 1000 278" role="img" aria-label="Hourly observed device traffic" aria-describedby="ng-hourly-period ng-hourly-detail"></svg>
+        </div>
+        <div class="ng-hourly-legend">
+            <span><i class="ng-hourly-key" style="background:#38bdf8"></i>Observed</span>
+            <span><i class="ng-hourly-key" style="background:#fbbf24"></i>Current hour (partial)</span>
+            <span><i class="ng-hourly-key" style="background:#425269"></i>No valid samples</span>
+        </div>
+        <div id="ng-hourly-detail" class="ng-hourly-detail" aria-live="polite">Hover or focus a bar for its timestamp and values.</div>
+        <p class="ng-hourly-note">Only validated capture intervals from this monitor are counted, grouped by local hour at the interval's log time. Missing samples do not mean zero traffic. Traffic is attributed to the observed sending device (MAC), not a verified person, download total, or complete Internet usage.</p>
+        <details class="ng-hourly-details"><summary>Hourly data table</summary>
+            <div class="table-responsive"><table class="modern-table">
+                <thead><tr><th>Monitor local hour</th><th>Observed bytes</th><th>Observed packets</th><th>Valid samples</th></tr></thead>
+                <tbody id="ng-hourly-rows"><tr><td colspan="4">Choose a device.</td></tr></tbody>
+            </table></div>
+        </details>
+    </div>
+
     <!-- TAB 2: Recent Alerts Panel -->
     <div class="panel" id="tab-content-alerts" style="display: none;">
         <div class="panel-header">
@@ -1191,6 +1284,10 @@
                     <option value="TRAFFIC_OUTLIER">Traffic Outlier</option>
                     <option value="ML_ANOMALY">ML Anomaly</option>
                     <option value="NEW_DEVICE">New Device</option>
+                    <option value="QUIET_HOURS">Off-hours Activity</option>
+                    <option value="IP_MAC_CONFLICT">IP/MAC Conflict</option>
+                    <option value="PORT_SCAN_SUSPECTED">Possible Port Scan</option>
+                    <option value="MALICIOUS_IP_MATCH">Threat Indicator Match</option>
                 </select>
                 <button class="btn btn-secondary btn-sm" onclick="acknowledgeAllAlerts()">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -1217,14 +1314,66 @@
         </div>
     </div>
 
-    <!-- TAB 3: Live Recent Packets Panel -->
+    <!-- TAB 3: Attack Intelligence & Incident Investigation -->
+    <div class="panel" id="tab-content-intelligence" style="display:none;">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title"><span>Attack Intelligence &amp; Incident Analysis</span></div>
+                <div class="panel-subtitle">Classify suspicious observations, inspect the involved IP addresses and review response guidance.</div>
+            </div>
+            <div class="panel-controls">
+                <a href="/report.csv" class="btn btn-secondary btn-sm">Export incident CSV</a>
+                <a href="/report.pdf" class="btn btn-secondary btn-sm">Export incident PDF</a>
+            </div>
+        </div>
+        <div class="ng-intel-kpis">
+            <div class="ng-intel-kpi"><small>Total incidents</small><strong id="ng-ti-total">0</strong></div>
+            <div class="ng-intel-kpi"><small>Open for review</small><strong id="ng-ti-open">0</strong></div>
+            <div class="ng-intel-kpi"><small>High / critical</small><strong id="ng-ti-high">0</strong></div>
+            <div class="ng-intel-kpi"><small>Threat-IP matches</small><strong id="ng-ti-matches">0</strong></div>
+            <div class="ng-intel-kpi"><small>Active IP indicators</small><strong id="ng-ti-indicators">0</strong></div>
+        </div>
+        <div class="ng-warning-note">Detection labels are advisory. A traffic spike, ML anomaly, IP/MAC conflict or port-scan heuristic is not automatically proof of an attack. NetGuardian does not automatically block devices or IP addresses.</div>
+        <div class="ng-intel-grid" style="margin-top:16px;">
+            <div class="panel" style="margin:0;">
+                <div class="panel-header"><div><div class="panel-title">Attack / event type distribution</div><div class="panel-subtitle">Counts from stored incident observations</div></div></div>
+                <div id="ng-attack-chart" style="padding:8px 2px 16px;"><div class="empty-state">No incident data yet.</div></div>
+            </div>
+            <div class="panel" style="margin:0;">
+                <div class="panel-header"><div><div class="panel-title">Observed threat-indicator IPs</div><div class="panel-subtitle">Only exact matches against active local indicators</div></div></div>
+                <div class="table-responsive"><table class="modern-table"><thead><tr><th>IP address</th><th>Matches</th><th>Last observed</th></tr></thead><tbody id="ng-observed-iocs"><tr><td colspan="3">No indicator matches recorded.</td></tr></tbody></table></div>
+            </div>
+        </div>
+        <div class="panel" style="margin-top:16px;">
+            <div class="panel-header"><div><div class="panel-title">Incident investigation log</div><div class="panel-subtitle">Select an incident to see evidence, context, risk and recommended mitigation.</div></div></div>
+            <div class="table-responsive"><table class="modern-table"><thead><tr><th>Time</th><th>Incident type</th><th>Source IP</th><th>Alert IP / target</th><th>Severity</th><th>Status</th><th>Details</th></tr></thead><tbody id="ng-incidents-tbody"><tr><td colspan="7">Loading incidents…</td></tr></tbody></table></div>
+        </div>
+        <div class="panel" style="margin-top:16px;">
+            <div class="panel-header"><div><div class="panel-title">Threat intelligence – IP indicator list</div><div class="panel-subtitle">Add IP indicators from a source you trust. NetGuardian will compare them with captured packet metadata.</div></div></div>
+            <form class="ng-ioc-form" id="ng-ioc-form" onsubmit="addThreatIndicator(event)">
+                <div><label for="ng-ioc-ip">IP address</label><input id="ng-ioc-ip" name="ip" placeholder="203.0.113.10" required></div>
+                <div><label for="ng-ioc-source">Indicator source</label><input id="ng-ioc-source" name="source" placeholder="e.g. CERT advisory / analyst"></div>
+                <div><label for="ng-ioc-severity">Severity</label><select id="ng-ioc-severity" name="severity"><option value="high">High</option><option value="critical">Critical</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+                <div><label for="ng-ioc-notes">Notes (optional)</label><input id="ng-ioc-notes" name="notes" placeholder="Reason / reference"></div>
+                <div><button class="btn btn-primary" type="submit">Add IP indicator</button></div>
+            </form>
+            <div class="table-responsive"><table class="modern-table"><thead><tr><th>Indicator IP</th><th>Source</th><th>Severity</th><th>Observed matches</th><th>Last observed</th><th>Notes</th><th>Action</th></tr></thead><tbody id="ng-ioc-tbody"><tr><td colspan="7">No IP indicators added.</td></tr></tbody></table></div>
+        </div>
+    </div>
+
+    <dialog id="ng-incident-dialog" style="background:#101827;color:white;border:1px solid #415269;border-radius:12px;padding:22px;max-height:88vh;max-width:min(850px,94vw);width:850px;overflow:auto;">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><div><h2 id="ng-incident-title">Incident details</h2><p id="ng-incident-subtitle" style="color:#94a3b8;font-size:12px;margin-top:5px;"></p></div><button class="btn btn-secondary btn-sm" onclick="document.getElementById('ng-incident-dialog').close()">Close</button></div>
+        <div id="ng-incident-details" style="margin-top:16px;"></div>
+    </dialog>
+
+    <!-- TAB 4: Live Recent Packets Panel -->
     <div class="panel" id="tab-content-packets" style="display: none;">
         <div class="panel-header">
             <div>
                 <div class="panel-title">
                     <span>Real-time Packet Telemetry</span>
                 </div>
-                <div class="panel-subtitle">L3/L4 packet header metadata (Zero payload content captured)</div>
+                <div class="panel-subtitle">L3/L4 metadata; selected DHCP options used for identification</div>
             </div>
             <div class="panel-controls">
                 <div class="search-box">
@@ -1256,7 +1405,7 @@
                         <th></th>
                         <th>Destination IP</th>
                         <th>Protocol</th>
-                        <th>Payload Size</th>
+                        <th>Packet Size</th>
                         <th>Volume Visual</th>
                     </tr>
                 </thead>
@@ -1272,12 +1421,33 @@
 <div class="toast-container" id="toast-container"></div>
 
 <script>
+    let ngStatus={},ngHistory=[];
+    function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function macSafe(v){return /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/.test(v)?v:'';}
+    function svgNode(root,tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;root.appendChild(e);return e;}
+    function renderExtras(){
+        const h=ngStatus.heartbeat||{}, ml=ngStatus.ml||{}, vals=Object.values(ml.devices||{});
+        const identity=ngStatus.identity||{};
+        document.getElementById('ng-identity').textContent=`mDNS: ${identity.mdns||'Waiting for live scanner'} | DHCP fingerprints: ${identity.dhcp_saved||0} saved (${identity.dhcp_captured||0} observed this run)`;
+        document.getElementById('ng-status').textContent=`${ngStatus.mode==='demo'?'SYNTHETIC DEMO | ':''}${ngStatus.active?'Scanner active':'Scanner offline / degraded'} | Capture ${h.capture?'running':'not running'} | ${h.subnet||'Subnet unavailable'} | ${h.error||''}`;
+        document.getElementById('ng-ml').textContent=`ML: ${!ml.enabled?'disabled or not started':!ml.dependency_available?'dependency missing':vals.filter(v=>v.ready).length+' ready / '+vals.length+' sampled this cycle'}; ${vals.map(v=>v.samples+'/'+v.required).slice(0,8).join(', ')} baseline readings`;
+        const history=document.getElementById('ng-history');history.replaceChildren(); const ys=ngHistory.map(r=>r.bytes/Math.max(.1,r.seconds));const max=Math.max(1,...ys);
+        if(ys.length) svgNode(history,'polyline',{points:ys.map((y,i)=>`${10+i*480/Math.max(1,ys.length-1)},${130-y/max*120}`).join(' '),fill:'none',stroke:'#38bdf8','stroke-width':2});
+        document.getElementById('ng-history-label').textContent=ys.length?`Peak observed ${formatBytes(max)}/s | ${ys.length} intervals`:'No captured intervals yet';
+        const top=document.getElementById('ng-topology');top.replaceChildren(); const devices=currentDevices.filter(d=>d.online).slice(0,12);
+        devices.forEach((d,i)=>{const a=i*2*Math.PI/devices.length, x=250+190*Math.cos(a),y=125+88*Math.sin(a);svgNode(top,'line',{x1:250,y1:125,x2:x,y2:y,stroke:'#334155'});svgNode(top,'circle',{cx:x,cy:y,r:8,fill:d.is_baseline?'#34d399':'#fbbf24'});svgNode(top,'text',{x,y:y+19,fill:'#cbd5e1','font-size':10,'text-anchor':'middle'},d.last_ip||'Unknown');});
+        svgNode(top,'circle',{cx:250,cy:125,r:21,fill:'#164e63'});svgNode(top,'text',{x:250,y:129,fill:'#fff','font-size':10,'text-anchor':'middle'},'Monitor');document.getElementById('ng-topology-label').textContent=`Showing ${devices.length} recently observed endpoints (maximum 12).`;
+    }
+    async function openSettings(){const r=await fetch('/api/settings');if(!r.ok)return;const cfg=await r.json(),form=document.getElementById('ng-settings-form');form.replaceChildren();for(const [k,v] of Object.entries(cfg)){const label=document.createElement('label');label.style.display='block';label.style.margin='8px 0';label.textContent=k.replaceAll('_',' ')+' ';const input=document.createElement('input');input.name=k;input.type=typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text';if(input.type==='checkbox')input.checked=v;else input.value=v;if(input.type==='number')input.step=k==='spike_multiplier'?'0.1':'1';label.appendChild(input);form.appendChild(label);}document.getElementById('ng-settings-msg').textContent='';document.getElementById('ng-settings').showModal();}
+    async function saveSettings(){const cfg={};for(const el of document.getElementById('ng-settings-form').elements){cfg[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;}const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json','X-NetGuardian-Request':'1'},body:JSON.stringify(cfg)});const data=await r.json();document.getElementById('ng-settings-msg').textContent=r.ok?'Saved. Restart scanner to apply.':data.error||'Could not save';}
+
     /* ==========================================================================
        Global State & Initialization
        ========================================================================== */
     let currentDevices = [];
     let currentAlerts = [];
     let currentTraffic = { protocol_stats: [], recent_packets: [] };
+    let currentAttackData = {summary:{},distribution:[],incidents:[],indicators:[],observed_threat_ips:[]};
     let activeTab = 'devices';
     let isStreamPaused = false;
     let soundEnabled = true;
@@ -1374,7 +1544,7 @@
             iconSvg = `<svg width="18" height="18" style="color: #38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
         }
 
-        toast.innerHTML = `${iconSvg} <span>${message}</span>`;
+        toast.innerHTML = `${iconSvg} <span>${esc(message)}</span>`;
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -1400,7 +1570,7 @@
         if (!isoString) return 'never';
         try {
             const date = new Date(isoString);
-            if (isNaN(date.getTime())) return isoString;
+            if (isNaN(date.getTime())) return "Unknown time";
             const now = new Date();
             const diffSec = Math.floor((now - date) / 1000);
             if (diffSec < 5) return 'just now';
@@ -1411,7 +1581,7 @@
             if (diffHour < 24) return `${diffHour}h ago`;
             return `${Math.floor(diffHour / 24)}d ago`;
         } catch {
-            return isoString;
+            return "Unknown time";
         }
     }
 
@@ -1434,7 +1604,7 @@
        ========================================================================== */
     function switchTab(tabName) {
         activeTab = tabName;
-        ['devices', 'alerts', 'packets'].forEach(t => {
+        ['devices', 'hourly', 'alerts', 'intelligence', 'packets'].forEach(t => {
             const btn = document.getElementById(`tab-btn-${t}`);
             const content = document.getElementById(`tab-content-${t}`);
             if (t === tabName) {
@@ -1445,6 +1615,7 @@
                 content.style.display = 'none';
             }
         });
+        if (tabName === 'hourly') { syncHourlyDevices(); refreshHourlyTraffic(true); }
     }
 
     /* ==========================================================================
@@ -1471,7 +1642,7 @@
        ========================================================================== */
     async function trustDevice(mac) {
         try {
-            const res = await fetch(`/api/trust/${mac}`, { method: 'POST' });
+            const res = await fetch(`/api/trust/${mac}`, { method: 'POST', headers: {'X-NetGuardian-Request':'1'} });
             if (res.ok) {
                 showToast(`Device ${mac} designated as Trusted Baseline`, 'success');
                 playAlertChime('info');
@@ -1484,7 +1655,7 @@
 
     async function untrustDevice(mac) {
         try {
-            const res = await fetch(`/api/untrust/${mac}`, { method: 'POST' });
+            const res = await fetch(`/api/untrust/${mac}`, { method: 'POST', headers: {'X-NetGuardian-Request':'1'} });
             if (res.ok) {
                 showToast(`Device ${mac} removed from baseline`, 'info');
                 await refresh();
@@ -1496,7 +1667,7 @@
 
     async function ackAlert(id) {
         try {
-            const res = await fetch(`/api/alerts/${id}/ack`, { method: 'POST' });
+            const res = await fetch(`/api/alerts/${id}/ack`, { method: 'POST', headers: {'X-NetGuardian-Request':'1'} });
             if (res.ok) {
                 showToast(`Incident #${id} acknowledged`, 'success');
                 await refresh();
@@ -1508,7 +1679,7 @@
 
     async function acknowledgeAllAlerts() {
         try {
-            const res = await fetch('/api/alerts/ack-all', { method: 'POST' });
+            const res = await fetch('/api/alerts/ack-all', { method: 'POST', headers: {'X-NetGuardian-Request':'1'} });
             if (res.ok) {
                 showToast('All alerts marked as acknowledged', 'success');
                 await refresh();
@@ -1529,16 +1700,20 @@
         showToast('Telemetry refreshed', 'info');
     }
 
+    let refreshBusy=false;
     async function refresh() {
+        if(refreshBusy)return; refreshBusy=true;
         try {
-            const [devicesRes, alertsRes, trafficRes] = await Promise.all([
-                fetch('/api/devices'),
-                fetch('/api/alerts'),
-                fetch('/api/traffic')
+            const [devicesRes, alertsRes, trafficRes, statusRes, historyRes, attackRes] = await Promise.all([
+                fetch('/api/devices'), fetch('/api/alerts'), fetch('/api/traffic'),
+                fetch('/api/status'), fetch('/api/history'), fetch('/api/attack-intelligence')
             ]);
 
+            if (![devicesRes,alertsRes,trafficRes,statusRes,historyRes,attackRes].every(r=>r.ok)) throw Error("API unavailable");
+            ngStatus=await statusRes.json(); ngHistory=await historyRes.json();
             currentDevices = await devicesRes.json();
             currentAlerts = await alertsRes.json();
+            currentAttackData = await attackRes.json();
             const newTraffic = await trafficRes.json();
 
             // Check if stream is paused; if not, update packets
@@ -1569,20 +1744,23 @@
             updateExecutiveKPIs();
             renderProtocolBreakdown();
             renderDevices();
+            syncHourlyDevices();
+            if (activeTab === "hourly") refreshHourlyTraffic();
             renderAlerts();
-            renderPackets();
+            renderAttackIntelligence();
+            renderPackets(); renderExtras();
 
             // Update timestamp
             const now = new Date();
             document.getElementById('last-updated-text').textContent =
                 `Updated ${now.toLocaleTimeString()}`;
             document.getElementById('header-status-text').textContent =
-                `Engine Active (${currentDevices.length} Hosts Monitored)`;
+                ngStatus.mode === "demo" ? "DEMO – SYNTHETIC DATA" : (ngStatus.active ? `Scanner active (${currentDevices.filter(d=>d.online).length} recently observed)` : "Scanner offline / degraded");
 
         } catch (error) {
             console.error('Refresh error:', error);
-            document.getElementById('header-status-text').textContent = 'Connecting to Scanner...';
-        }
+            document.getElementById('header-status-text').textContent = 'Dashboard data unavailable';
+        } finally {refreshBusy=false;}
     }
 
     /* ==========================================================================
@@ -1594,8 +1772,8 @@
         const untrustedCount = totalDevices - trustedCount;
 
         document.getElementById('kpi-device-count').textContent = totalDevices;
-        document.getElementById('kpi-baseline-count').textContent = `${trustedCount} Baseline`;
-        document.getElementById('kpi-untrusted-count').textContent = `${untrustedCount} Untrusted`;
+        document.getElementById('kpi-baseline-count').textContent = `${currentDevices.filter(d=>d.online).length} Recent`;
+        document.getElementById('kpi-untrusted-count').textContent = `${currentDevices.filter(d=>!d.online).length} Not recent`;
         document.getElementById('tab-badge-devices').textContent = totalDevices;
 
         // Alerts
@@ -1626,19 +1804,11 @@
         // Defensive Posture Calculation
         const healthStatus = document.getElementById('kpi-health-status');
         const healthDetail = document.getElementById('kpi-health-detail');
-        if (unackAlerts >= 5 || mlCount >= 2) {
-            healthStatus.textContent = 'HIGH THREAT';
-            healthStatus.style.color = '#fb7185';
-            healthDetail.textContent = 'Multiple active anomalies detected';
-        } else if (unackAlerts > 0 || untrustedCount > 2) {
-            healthStatus.textContent = 'ATTENTION';
-            healthStatus.style.color = '#fbbf24';
-            healthDetail.textContent = `${untrustedCount} untrusted endpoints active`;
-        } else {
-            healthStatus.textContent = 'SECURE';
-            healthStatus.style.color = '#34d399';
-            healthDetail.textContent = 'Traffic parameters nominal';
-        }
+        const recent=currentAlerts.filter(a=>!a.acknowledged && Date.now()-Date.parse(a.timestamp)<3600000);
+        const high=recent.some(a=>['high','critical'].includes(a.severity));
+        healthStatus.textContent=!ngStatus.active?'UNKNOWN':high?'HIGH PRIORITY':recent.length?'REVIEW ALERTS':'NO RECENT ALERTS';
+        healthStatus.style.color=high?'#fb7185':recent.length?'#fbbf24':'#94a3b8';
+        healthDetail.textContent=ngStatus.active?`${recent.length} recent open observations; not confirmed attacks`:'Scanner status unavailable';
     }
 
     /* ==========================================================================
@@ -1658,10 +1828,7 @@
                     <div>No live traffic captured yet. Ensure traffic monitor is sniffing packets.</div>
                 </div>
             `;
-            if (chartInstance) {
-                chartInstance.destroy();
-                chartInstance = null;
-            }
+            drawDonut([]);
             return;
         }
 
@@ -1674,7 +1841,7 @@
                     <div class="protocol-meta">
                         <span class="protocol-name">
                             <span class="protocol-color-dot" style="background-color: ${color};"></span>
-                            ${p.protocol}
+                            ${esc(p.protocol)}
                         </span>
                         <span class="protocol-value">${formatBytes(p.bytes)} <span style="color: var(--text-muted); font-size: 11px;">(${percent}%)</span></span>
                     </div>
@@ -1685,65 +1852,14 @@
             `;
         }).join('');
 
-        // Render Chart.js Donut
-        const ctx = document.getElementById('protocolDonutChart');
-        if (!ctx) return;
-
-        const labels = stats.slice(0, 6).map(p => p.protocol);
-        const data = stats.slice(0, 6).map(p => p.bytes);
-        const colors = stats.slice(0, 6).map((_, i) => PROTOCOL_COLORS[i % PROTOCOL_COLORS.length]);
-
-        // Aggregate remainder into "Other"
-        if (stats.length > 6) {
-            labels.push('Other');
-            const otherBytes = stats.slice(6).reduce((a, b) => a + b.bytes, 0);
-            data.push(otherBytes);
-            colors.push('#64748b');
-        }
-
-        if (chartInstance) {
-            chartInstance.data.labels = labels;
-            chartInstance.data.datasets[0].data = data;
-            chartInstance.data.datasets[0].backgroundColor = colors;
-            chartInstance.update();
-        } else {
-            chartInstance = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: data,
-                        backgroundColor: colors,
-                        borderWidth: 2,
-                        borderColor: '#0e1526',
-                        hoverOffset: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(14, 21, 38, 0.95)',
-                            borderColor: 'rgba(56, 189, 248, 0.3)',
-                            borderWidth: 1,
-                            padding: 10,
-                            bodyFont: { family: 'Inter', size: 12 },
-                            titleFont: { family: 'Inter', size: 13, weight: 'bold' },
-                            callbacks: {
-                                label: function(context) {
-                                    const val = context.raw;
-                                    const pct = totalBytes > 0 ? ((val / totalBytes) * 100).toFixed(1) : 0;
-                                    return ` ${context.label}: ${formatBytes(val)} (${pct}%)`;
-                                }
-                            }
-                        }
-                    },
-                    cutout: '72%'
-                }
-            });
-        }
+        drawDonut(stats);
+    }
+    function drawDonut(stats) {
+        const canvas=document.getElementById('protocolDonutChart'); if(!canvas)return;
+        const w=canvas.clientWidth||240,h=canvas.clientHeight||240; canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d'), total=stats.reduce((a,p)=>a+p.bytes,0); let angle=-Math.PI/2;
+        if(!total)return;
+        stats.forEach((p,i)=>{let next=angle+2*Math.PI*p.bytes/total;ctx.beginPath();ctx.arc(w/2,h/2,Math.min(w,h)*.32,angle,next);ctx.lineWidth=Math.min(w,h)*.14;ctx.strokeStyle=PROTOCOL_COLORS[i%PROTOCOL_COLORS.length];ctx.stroke();angle=next;});
     }
 
     /* ==========================================================================
@@ -1784,7 +1900,7 @@
         tbody.innerHTML = filtered.map(d => {
             const hasHostname = d.hostname && d.hostname !== 'unknown' && d.hostname !== 'None';
             const displayName = hasHostname ? d.hostname : (d.vendor && d.vendor !== 'unknown' ? `${d.vendor} Device` : 'Unresolved Host');
-            const ipDisplay = d.last_ip ? `<span class="ip-badge">${d.last_ip}</span>` : `<span style="color: var(--text-muted); font-size: 12px;">No IP Logged</span>`;
+            const ipDisplay = d.last_ip ? `<span class="ip-badge">${esc(d.last_ip)}</span>` : `<span style="color: var(--text-muted); font-size: 12px;">No IP Logged</span>`;
 
             // Vendor badge
             const vendor = d.vendor && d.vendor !== 'unknown' ? d.vendor : 'Generic NIC';
@@ -1797,38 +1913,151 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                             </div>
                             <div>
-                                <div style="font-weight: 600; font-size: 13.5px; color: #ffffff;">${displayName}</div>
-                                <div style="font-size: 11px; color: var(--text-muted);">${hasHostname ? (d.vendor || 'Unknown vendor') : 'Dynamic ARP resolution'}</div>
+                                <div style="font-weight: 600; font-size: 13.5px; color: #ffffff;">${esc(displayName)}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${esc(hasHostname ? (d.vendor || 'Unknown vendor') : 'ARP / traffic observation')}</div>${d.dhcp_fingerprint ? `<div style="font-size:11px;color:#94a3b8;overflow-wrap:anywhere" title="${esc('DHCP requested options: '+d.dhcp_fingerprint.options)}">DHCP: ${esc(d.dhcp_fingerprint.vendor_class || d.dhcp_fingerprint.id)}</div>` : ''}
                             </div>
                         </div>
                     </td>
                     <td>${ipDisplay}</td>
                     <td>
                         <div class="mac-cell">
-                            <code>${d.mac}</code>
-                            <button class="copy-btn" onclick="copyToClipboard('${d.mac}', this)" title="Copy MAC address">
+                            <code>${macSafe(d.mac)}</code>
+                            <button class="copy-btn" onclick="copyToClipboard('${macSafe(d.mac)}', this)" title="Copy MAC address">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                             </button>
                         </div>
                     </td>
                     <td>
-                        <span class="device-vendor-badge">${vendor}</span>
+                        <span class="device-vendor-badge">${esc(vendor)}</span>
                     </td>
                     <td style="color: var(--text-secondary); font-size: 12.5px;">${timeAgo(d.first_seen)}</td>
-                    <td style="color: var(--text-secondary); font-size: 12.5px;" title="${d.last_seen}">${timeAgo(d.last_seen)}</td>
+                    <td style="color: var(--text-secondary); font-size: 12.5px;" title="${esc(d.last_seen)}">${timeAgo(d.last_seen)}</td>
                     <td>
+                        <div style="font-size:11px;color:#94a3b8">${d.online?"Recently observed":"Not recently observed"}</div>
                         ${d.is_baseline 
                             ? `<span class="pill-badge pill-emerald"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Baseline</span>`
                             : `<span class="pill-badge pill-amber"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg> Untrusted</span>`}
                     </td>
                     <td style="text-align: right;">
+                        <button class="btn btn-secondary btn-sm" style="margin:2px" onclick="showDeviceHourly('${macSafe(d.mac)}')" title="View hourly traffic">Traffic graph</button>
                         ${d.is_baseline 
-                            ? `<button class="btn btn-untrust btn-sm" onclick="untrustDevice('${d.mac}')" title="Revoke baseline status">Demote</button>`
-                            : `<button class="btn btn-trust btn-sm" onclick="trustDevice('${d.mac}')" title="Promote to baseline trusted host">Trust Device</button>`}
+                            ? `<button class="btn btn-untrust btn-sm" onclick="untrustDevice('${macSafe(d.mac)}')" title="Revoke baseline status">Demote</button>`
+                            : `<button class="btn btn-trust btn-sm" onclick="trustDevice('${macSafe(d.mac)}')" title="Promote to baseline trusted host">Trust Device</button>`}
                     </td>
                 </tr>
             `;
         }).join('');
+    }
+
+
+    /* ========== Per-device hourly traffic ========== */
+    let hourlyData=null, hourlyRequest=0, hourlyController=null;
+    function hourlyLabel(start) {
+        // Preserve monitor-local clock labels. Do not convert to browser UTC.
+        return start ? start.slice(0,10)+' '+start.slice(11,16) : '—';
+    }
+    function syncHourlyDevices() {
+        const select=document.getElementById('ng-hourly-device');
+        const previous=select.value;
+        const devices=currentDevices.filter(d=>macSafe(d.mac));
+        const options=devices.map(d=>{
+            const option=document.createElement('option');
+            option.value=d.mac;
+            const name=d.hostname && !['unknown','None'].includes(d.hostname) ? d.hostname : (d.vendor && d.vendor!=='unknown' ? d.vendor : 'Unresolved host');
+            option.textContent=name+' | '+(d.last_ip||'IP unknown')+' | '+d.mac;
+            return option;
+        });
+        if(!options.length){const option=document.createElement('option');option.value='';option.textContent='No discovered devices';options.push(option);}
+        // Keep focus and selection stable during routine telemetry refresh.
+        if(Array.from(select.options).map(o=>o.value+'|'+o.textContent).join('\n')!==options.map(o=>o.value+'|'+o.textContent).join('\n')){
+            select.replaceChildren(...options);
+        }
+        if(options.some(o=>o.value===previous)) select.value=previous;
+        select.disabled=!devices.length;
+    }
+    function showDeviceHourly(mac) {
+        syncHourlyDevices();
+        const select=document.getElementById('ng-hourly-device');
+        if(Array.from(select.options).some(o=>o.value===mac))select.value=mac;
+        switchTab('hourly');
+        document.getElementById('tab-content-hourly').scrollIntoView({block:'start',behavior:'smooth'});
+    }
+    function hourlyEmpty(message) {
+        hourlyData=null;
+        ['total','packets','peak','coverage'].forEach(k=>document.getElementById('ng-hourly-'+k).textContent='—');
+        document.getElementById('ng-hourly-period').textContent=message;
+        const chart=document.getElementById('ng-hourly-chart');chart.replaceChildren();
+        svgNode(chart,'text',{x:500,y:139,'text-anchor':'middle',fill:'#94a3b8','font-size':17},message);
+        document.getElementById('ng-hourly-detail').textContent='';
+        const row=document.createElement('tr'), cell=document.createElement('td');
+        cell.colSpan=4;cell.textContent=message;row.append(cell);
+        document.getElementById('ng-hourly-rows').replaceChildren(row);
+    }
+    async function refreshHourlyTraffic(explicit=false) {
+        if(activeTab!=='hourly')return;
+        const mac=document.getElementById('ng-hourly-device').value;
+        if(hourlyController && !explicit && hourlyController.mac===mac)return;
+        if(hourlyController)hourlyController.abort();
+        const id=++hourlyRequest;
+        if(!mac){hourlyController=null;hourlyEmpty('No discovered devices yet.');return;}
+        if(!hourlyData || hourlyData.device.mac!==mac)hourlyEmpty('Loading hourly traffic…');
+        const controller=new AbortController();controller.mac=mac;hourlyController=controller;
+        try{
+            const res=await fetch('/api/device-hourly/'+encodeURIComponent(mac),{signal:controller.signal});
+            if(!res.ok)throw Error('Hourly history unavailable ('+res.status+')');
+            const data=await res.json();
+            if(id!==hourlyRequest || document.getElementById('ng-hourly-device').value!==mac)return;
+            hourlyData=data;renderHourlyTraffic();
+        }catch(err){
+            if(err.name!=='AbortError' && id===hourlyRequest)hourlyEmpty('Could not load hourly history. Try Refresh graph.');
+        }finally{if(id===hourlyRequest)hourlyController=null;}
+    }
+    function renderHourlyTraffic() {
+        if(!hourlyData)return;
+        const data=hourlyData, buckets=data.buckets||[], summary=data.summary||{};
+        const metric=document.getElementById('ng-hourly-metric').value;
+        const format=n=>metric==='bytes'?formatBytes(n):Number(n).toLocaleString();
+        const has=summary.observed_hours>0;
+        document.getElementById('ng-hourly-total').textContent=has?formatBytes(summary.total_bytes):'No data';
+        document.getElementById('ng-hourly-packets').textContent=has?Number(summary.total_packets).toLocaleString():'No data';
+        document.getElementById('ng-hourly-peak').textContent=has?hourlyLabel(summary.peak_hour)+' · '+formatBytes(summary.peak_bytes):'No data';
+        document.getElementById('ng-hourly-coverage').textContent=(summary.observed_hours||0)+'/24';
+        document.getElementById('ng-hourly-period').textContent=(data.mode==='demo'?'SYNTHETIC DEMO • ':'')+hourlyLabel(data.start)+' → '+hourlyLabel(data.as_of)+' (monitor local time) · '+(summary.samples||0)+' valid samples';
+        const chart=document.getElementById('ng-hourly-chart');chart.replaceChildren();
+        const left=88,right=982,top=22,bottom=202,plot=bottom-top,step=(right-left)/Math.max(1,buckets.length);
+        const values=buckets.filter(b=>b.samples>0).map(b=>Number(b[metric])||0);
+        const maximum=Math.ceil(Math.max(4,...values)/4)*4;
+        for(let i=0;i<=4;i++){
+            const y=bottom-i*plot/4, value=maximum*i/4;
+            svgNode(chart,'line',{x1:left,y1:y,x2:right,y2:y,stroke:'#233147','stroke-width':1});
+            svgNode(chart,'text',{x:left-9,y:y+4,'text-anchor':'end',fill:'#94a3b8','font-size':11},i===0?'0':format(Math.round(value)));
+        }
+        buckets.forEach((b,i)=>{
+            const x=left+i*step, observed=b.samples>0, value=Number(b[metric])||0;
+            const height=observed?Math.max(value>0?2:1,value/maximum*plot):5;
+            const color=observed?(b.partial?'#fbbf24':'#38bdf8'):'#425269';
+            const label=hourlyLabel(b.start)+(b.partial?' (current partial hour)':'')+' — '+(observed?formatBytes(b.bytes)+'; '+Number(b.packets).toLocaleString()+' packets; '+b.samples+' valid samples':'No valid capture samples');
+            const g=svgNode(chart,'g',{tabindex:0,role:'img','aria-label':label,class:'ng-hourly-mark'});
+            svgNode(g,'title',{},label);
+            svgNode(g,'rect',{x:x+step*.16,y:bottom-height,width:step*.68,height,rx:3,fill:color,opacity:observed?1:.75});
+            g.addEventListener('focus',()=>{document.getElementById('ng-hourly-detail').textContent=label;});
+            g.addEventListener('mouseenter',()=>{document.getElementById('ng-hourly-detail').textContent=label;});
+            const hour=b.start.slice(11,16),day=b.start.slice(5,10);
+            svgNode(chart,'text',{x:x+step*.5,y:bottom+14,fill:'#a7b6c7','font-size':10,'text-anchor':'middle'},hour);
+            if(i===0||hour==='00:00'||i===buckets.length-1)
+                svgNode(chart,'text',{x:x+step*.5,y:bottom+29,fill:'#75869d','font-size':10,'text-anchor':'middle'},day);
+        });
+        if(!values.length)svgNode(chart,'text',{x:(left+right)/2,y:top+plot/2,'text-anchor':'middle',fill:'#94a3b8','font-size':16},'No valid captured traffic for this device in the displayed hours.');
+        svgNode(chart,'text',{x:(left+right)/2,y:264,'text-anchor':'middle',fill:'#b8c6d7','font-size':12},'Clock hour (monitor local time) • '+(metric==='bytes'?'Observed bytes':'Observed packets'));
+        document.getElementById('ng-hourly-detail').textContent='Hover or focus a bar for its exact timestamp and values.';
+        const body=document.getElementById('ng-hourly-rows');body.replaceChildren();
+        for(const b of buckets){
+            const tr=document.createElement('tr');
+            for(const value of [hourlyLabel(b.start)+(b.partial?' (partial)':''),b.samples?formatBytes(b.bytes):'No data',b.samples?Number(b.packets).toLocaleString():'No data',String(b.samples)]){
+                const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
+            }
+            body.appendChild(tr);
+        }
     }
 
     /* ==========================================================================
@@ -1856,8 +2085,8 @@
                             <div class="empty-icon">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                             </div>
-                            <div style="font-weight: 600; color: #34d399;">No security incidents found</div>
-                            <div style="font-size: 12px;">Network behavior is adhering to established baselines.</div>
+                            <div style="font-weight: 600; color: #34d399;">No observations found</div>
+                            <div style="font-size: 12px;">No matching stored observations; this does not establish network safety.</div>
                         </div>
                     </td>
                 </tr>
@@ -1866,29 +2095,27 @@
         }
 
         tbody.innerHTML = filtered.map(a => {
-            const badgeClass = a.alert_type === 'TRAFFIC_OUTLIER' ? 'TRAFFIC_OUTLIER' :
-                               a.alert_type === 'ML_ANOMALY' ? 'ML_ANOMALY' :
-                               a.alert_type === 'NEW_DEVICE' ? 'NEW_DEVICE' : 'DEFAULT';
+            const badgeClass = ['TRAFFIC_OUTLIER','ML_ANOMALY','NEW_DEVICE','QUIET_HOURS','IP_MAC_CONFLICT','PORT_SCAN_SUSPECTED','MALICIOUS_IP_MATCH'].includes(a.alert_type) ? a.alert_type : 'DEFAULT';
 
             const unackClass = !a.acknowledged ? 'alert-row-unack' : '';
 
             // Clean message highlighting
-            let formattedMsg = a.message || 'No description provided';
+            let formattedMsg = esc(a.message || 'No description provided');
             formattedMsg = formattedMsg.replace(/(\b\d+(\.\d+)?\s*(bytes|KB|MB|GB|packets)?\b)/gi, '<span class="highlight-stat">$1</span>');
 
             return `
                 <tr class="${unackClass}">
                     <td style="white-space: nowrap;">
                         <div style="font-weight: 600; font-size: 12.5px;">${timeAgo(a.timestamp)}</div>
-                        <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">${a.timestamp ? a.timestamp.substring(11, 19) : ''}</div>
+                        <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">${esc(a.timestamp ? a.timestamp.substring(11, 19) : '')}</div>
                     </td>
                     <td>
-                        <span class="alert-badge ${badgeClass}">${a.alert_type}</span>
+                        <span class="alert-badge ${badgeClass}">${esc(a.alert_type)} · ${esc(a.severity)}</span>
                     </td>
                     <td>
                         <div style="display: flex; flex-direction: column; gap: 2px;">
-                            ${a.ip ? `<span class="ip-badge">${a.ip}</span>` : ''}
-                            ${a.mac ? `<code style="color: var(--text-muted); font-size: 11px;">${a.mac}</code>` : ''}
+                            ${a.ip ? `<span class="ip-badge">${esc(a.ip)}</span>` : ''}
+                            ${a.mac ? `<code style="color: var(--text-muted); font-size: 11px;">${esc(a.mac)}</code>` : ''}
                         </div>
                     </td>
                     <td>
@@ -1896,12 +2123,84 @@
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                         ${a.acknowledged 
-                            ? `<span style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Resolved</span>`
+                            ? `<span style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Acknowledged</span>`
                             : `<button class="btn btn-secondary btn-sm" onclick="ackAlert(${a.id})" title="Mark this alert as acknowledged">Acknowledge</button>`}
                     </td>
                 </tr>
             `;
         }).join('');
+    }
+
+    /* ==========================================================================
+       Attack Intelligence, IOC matching and incident response guidance
+       ========================================================================== */
+    function renderAttackIntelligence(){
+        const data=currentAttackData||{}, summary=data.summary||{};
+        document.getElementById('ng-ti-total').textContent=summary.total_incidents||0;
+        document.getElementById('ng-ti-open').textContent=summary.open_incidents||0;
+        document.getElementById('ng-ti-high').textContent=summary.high_severity||0;
+        document.getElementById('ng-ti-matches').textContent=summary.threat_matches||0;
+        document.getElementById('ng-ti-indicators').textContent=summary.active_indicators||0;
+        document.getElementById('tab-badge-intelligence').textContent=summary.open_incidents||0;
+        const chart=document.getElementById('ng-attack-chart'), distribution=data.distribution||[];
+        if(!distribution.length){chart.innerHTML='<div class="empty-state">No incident observations yet. Run the scanner or add a test indicator and wait for a matching packet.</div>';}
+        else{
+            const max=Math.max(1,...distribution.map(x=>x.count||0));
+            chart.innerHTML=distribution.map(x=>`<div class="ng-chart-row"><span>${esc(x.category)}</span><div class="ng-chart-track"><div class="ng-chart-fill" style="width:${Math.max(2,(x.count/max)*100)}%"></div></div><strong>${Number(x.count)||0}</strong></div>`).join('');
+        }
+        const incidents=data.incidents||[], body=document.getElementById('ng-incidents-tbody');
+        if(!incidents.length){body.innerHTML='<tr><td colspan="7">No stored incidents. This does not prove the network is safe.</td></tr>';}
+        else body.innerHTML=incidents.map(a=>`<tr><td style="white-space:nowrap">${esc(a.timestamp||'')}</td><td><strong>${esc(a.title||a.alert_type)}</strong><div style="font-size:10px;color:#94a3b8">${esc(a.category||'')}</div></td><td><code>${esc(a.source_ip||'—')}</code></td><td><code>${esc(a.destination_ip||a.ip||'—')}</code></td><td><span class="alert-badge ${esc((a.severity||'low').toUpperCase())}">${esc((a.severity||'low').toUpperCase())}</span></td><td>${a.acknowledged?'Acknowledged':'Open'}</td><td><button class="btn btn-secondary btn-sm" onclick="showIncident(${Number(a.id)})">Inspect</button></td></tr>`).join('');
+        const iocBody=document.getElementById('ng-ioc-tbody'), indicators=data.indicators||[];
+        if(!indicators.length){iocBody.innerHTML='<tr><td colspan="7">No active IP indicators. Add an address from a trusted threat-intelligence source.</td></tr>';}
+        else iocBody.innerHTML=indicators.map(i=>`<tr><td><code>${esc(i.ip)}</code></td><td>${esc(i.source)}</td><td>${esc((i.severity||'high').toUpperCase())}</td><td>${Number(i.observed_matches)||0}</td><td>${esc(i.last_observed||'Not observed')}</td><td>${esc(i.notes||'—')}</td><td><button class="btn btn-untrust btn-sm" onclick="removeThreatIndicator(${Number(i.id)})">Deactivate</button></td></tr>`).join('');
+        const observedBody=document.getElementById('ng-observed-iocs'), observed=data.observed_threat_ips||[];
+        if(!observed.length){observedBody.innerHTML='<tr><td colspan="3">No indicator matches recorded.</td></tr>';}
+        else observedBody.innerHTML=observed.map(i=>`<tr><td><code>${esc(i.ip)}</code></td><td>${Number(i.matches)||0}</td><td>${esc(i.last_observed||'')}</td></tr>`).join('');
+    }
+
+    function showIncident(id){
+        const a=(currentAttackData.incidents||[]).find(x=>Number(x.id)===Number(id));
+        if(!a)return;
+        const d=a.details||{};
+        document.getElementById('ng-incident-title').textContent=a.title||a.alert_type;
+        document.getElementById('ng-incident-subtitle').textContent=`Incident #${a.id} · ${a.timestamp||''} · ${(a.severity||'low').toUpperCase()} · ${a.acknowledged?'Acknowledged':'Open'}`;
+        const fields=[['Source IP',a.source_ip||'Not recorded'],['Alert IP / target',a.destination_ip||a.ip||'Not recorded'],['Source MAC',d.source_mac||a.mac||'Not recorded'],['Source port',a.source_port??'Not recorded'],['Destination port',a.destination_port??'Not recorded'],['Protocol',a.protocol||'Not recorded'],['Confidence',a.confidence||'Unrated'],['Category',a.category||'Other']];
+        if(d.destination_ports)fields.push(['Destination ports',d.destination_ports.join(', ')]);
+        if(d.unique_destination_ports!==undefined)fields.push(['Unique destination ports',d.unique_destination_ports]);
+        if(d.packet_count!==undefined)fields.push(['Packet count',d.packet_count]);
+        if(d.indicator_source)fields.push(['Indicator source',d.indicator_source]);
+        if(d.observed_macs)fields.push(['Conflicting MAC addresses',d.observed_macs.join(', ')]);
+        if(d.bytes!==undefined)fields.push(['Observed bytes',Number(d.bytes).toLocaleString()]);
+        if(d.baseline_median_bytes!==undefined)fields.push(['Baseline median bytes',Number(d.baseline_median_bytes).toLocaleString()]);
+        if(d.threshold_bytes!==undefined)fields.push(['Alert threshold bytes',Number(d.threshold_bytes).toLocaleString()]);
+        if(d.unique_destinations!==undefined)fields.push(['Unique destinations',d.unique_destinations]);
+        if(d.packet_count!==undefined && !fields.some(f=>f[0]==='Packet count'))fields.push(['Packet count',d.packet_count]);
+        const evidence=d.evidence||'No structured evidence was saved for this older alert.';
+        document.getElementById('ng-incident-details').innerHTML=`<div class="ng-warning-note">${esc(a.kind||'Security observation')}. This classification is advisory and must be verified before response actions.</div><h3 style="margin:16px 0 8px;">What happened</h3><p style="color:#cbd5e1;line-height:1.6">${esc(a.description||'')}</p><p style="color:#cbd5e1;margin-top:8px;line-height:1.6"><strong>Observed event:</strong> ${esc(a.message||'')}</p><div class="ng-incident-detail">${fields.map(f=>`<div class="ng-detail-item"><small>${esc(f[0])}</small><strong>${esc(f[1])}</strong></div>`).join('')}</div><div class="ng-detail-item"><small>Detection evidence</small><strong>${esc(evidence)}</strong></div><h3 style="margin:16px 0 8px;">Potential risk</h3><p style="color:#cbd5e1;line-height:1.6">${esc(a.risk||'')}</p><h3 style="margin:16px 0 8px;">Recommended mitigation steps</h3><ol class="ng-mitigation">${(a.mitigation||[]).map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`;
+        document.getElementById('ng-incident-dialog').showModal();
+    }
+
+    async function addThreatIndicator(event){
+        event.preventDefault();
+        const payload={ip:document.getElementById('ng-ioc-ip').value.trim(),source:document.getElementById('ng-ioc-source').value.trim(),severity:document.getElementById('ng-ioc-severity').value,notes:document.getElementById('ng-ioc-notes').value.trim()};
+        try{
+            const response=await fetch('/api/threat-intel',{method:'POST',headers:{'Content-Type':'application/json','X-NetGuardian-Request':'1'},body:JSON.stringify(payload)});
+            const result=await response.json();
+            if(!response.ok)throw new Error(result.error||'Could not add indicator');
+            document.getElementById('ng-ioc-form').reset();
+            showToast('IP indicator saved. Future captured packets will be checked against it.','success');
+            await refresh();
+        }catch(error){showToast(error.message||'Could not add IP indicator','danger');}
+    }
+
+    async function removeThreatIndicator(id){
+        if(!confirm('Deactivate this IP indicator? Existing incident history will be retained.'))return;
+        try{
+            const response=await fetch(`/api/threat-intel/${id}`,{method:'DELETE',headers:{'X-NetGuardian-Request':'1'}});
+            const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not deactivate indicator');
+            showToast('IP indicator deactivated','success');await refresh();
+        }catch(error){showToast(error.message||'Could not deactivate indicator','danger');}
     }
 
     /* ==========================================================================
@@ -1957,19 +2256,19 @@
             return `
                 <tr>
                     <td style="color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap;">
-                        ${p.time || '--:--:--'}
+                        ${esc(p.time || '--:--:--')}
                     </td>
                     <td>
-                        <span class="mono" style="color: #93c5fd; font-weight: 500;">${p.src_ip}</span>
+                        <span class="mono" style="color: #93c5fd; font-weight: 500;">${esc(p.src_ip)}</span>
                     </td>
                     <td style="text-align: center; color: var(--text-muted); width: 30px;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </td>
                     <td>
-                        <span class="mono" style="color: #c4b5fd; font-weight: 500;">${p.dst_ip}</span>
+                        <span class="mono" style="color: #c4b5fd; font-weight: 500;">${esc(p.dst_ip)}</span>
                     </td>
                     <td>
-                        <span class="proto-pill ${pillClass}">${p.protocol}</span>
+                        <span class="proto-pill ${pillClass}">${esc(p.protocol)}</span>
                     </td>
                     <td style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">
                         ${p.size ? p.size.toLocaleString() + ' B' : '0 B'}
@@ -2030,7 +2329,20 @@
     /* ==========================================================================
        App Initialization
        ========================================================================== */
+    let ngSocket=null, wsRetry=null;
+    function connectTelemetry(){
+        if(ngSocket && (ngSocket.readyState===0 || ngSocket.readyState===1))return;
+        const label=document.getElementById('ng-ws');
+        try{
+            ngSocket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/telemetry`);
+            ngSocket.onopen=()=>{label.textContent='WebSocket: connected | HTTP refresh fallback enabled';};
+            ngSocket.onmessage=(event)=>{try{if(JSON.parse(event.data).type==='telemetry' && refreshIntervalMs>0)refresh();}catch(e){console.warn('Invalid telemetry message');}};
+            ngSocket.onerror=()=>{label.textContent='WebSocket: unavailable | HTTP polling fallback';};
+            ngSocket.onclose=()=>{label.textContent='WebSocket: disconnected | HTTP polling fallback';clearTimeout(wsRetry);wsRetry=setTimeout(connectTelemetry,10000);};
+        }catch(e){label.textContent='WebSocket: unavailable | HTTP polling fallback';}
+    }
     window.addEventListener('DOMContentLoaded', () => {
+        connectTelemetry();
         refresh();
         resetTimer();
     });

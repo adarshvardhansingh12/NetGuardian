@@ -1,3 +1,9 @@
-flask
-scapy
-zeroconf
+Flask>=3.1,<4
+scapy>=2.6,<3
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+psutil>=6,<8
+reportlab>=4,<5
+
+zeroconf>=0.130,<1
+flask-sock>=0.7,<1
