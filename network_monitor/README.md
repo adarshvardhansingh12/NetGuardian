@@ -1,56 +1,298 @@
-# NetGuardian: Lightweight Device & Anomaly Monitoring — v2.0
+<div align="center">
 
-Updated academic prototype based on the supplied `Net_sentry-main (1).zip` source archive. The original Flask dashboard design is retained, with new monitoring controls. This is not a production IDS or a certified commercial security product. Use only on networks you own or are authorized to monitor.
+# 🛡️ NetGuardian
 
-## Quick start (Windows)
-1. Extract the ZIP into a regular writable folder, e.g. `Documents\NetGuardian_2.0` (do not run inside the ZIP).
-2. Install 64-bit Python 3.12 from https://www.python.org/downloads/ and enable the Python launcher. Run `setup.bat` once. Internet is needed for dependency installation.
-3. For a no-capture presentation, double-click `start_demo.bat`. It uses a separate temporary database and synthetic telemetry; it does not scan your network. Open http://127.0.0.1:5000. Username: `admin`. Copy the generated password from the terminal. The default password is randomly generated on first launch and saved locally in `data/dashboard_password.txt` (never submit this file). Demo mode is explicitly labelled; it is not evidence of live accuracy.
-4. For live monitoring, close the demo. Install Npcap from https://npcap.com/ (enable WinPcap-compatible mode if required). Open `start_scanner.bat` as Administrator and confirm authorization. In another ordinary terminal run `start_dashboard.bat`. Open the same local URL and log in. Keep both terminals running. The dashboard can be launched first to configure the interface.
-5. Open Detection settings if the wrong adapter/subnet is selected. Use the exact Windows adapter name shown by `Get-NetAdapter` / `Get-NetIPConfiguration` or leave it blank for default-route detection. The optional IPv4 CIDR must be within the selected local interface network (maximum 4096 addresses). Restart scanner after changes. Turn off active scanning or capture if not authorized.
-6. Run `run_tests.bat`. Save the actual output for your submission. Also perform the checklist in `TEST_REPORT.md` with the live network on your machine.
+### Lightweight Device & Anomaly Monitoring
 
-Equivalent PowerShell commands from the extracted root (no activation required):
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe demo.py
-# For live, stop demo; use two terminals:
-.\.venv\Scripts\python.exe scanner\main.py
-.\.venv\Scripts\python.exe dashboard\app.py
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe tests\benchmark.py
+A local cybersecurity monitoring application for device discovery, traffic analysis, machine-learning-assisted anomaly detection and incident investigation.
+
+![Version](https://img.shields.io/badge/version-2.0-0F766E?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Web_Dashboard-000000?style=flat-square&logo=flask)
+![Scapy](https://img.shields.io/badge/Scapy-Packet_Metadata-2563EB?style=flat-square)
+![Machine Learning](https://img.shields.io/badge/ML-Isolation_Forest-F59E0B?style=flat-square)
+![SQLite](https://img.shields.io/badge/SQLite-Local_Storage-003B57?style=flat-square&logo=sqlite)
+![Windows](https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square)
+
+**[Features](#features) · [Architecture](#system-architecture) · [Quick Start](#quick-start-windows) · [Testing](#testing--validation) · [Team](#project-team)**
+
+</div>
+
+---
+
+## Overview
+
+NetGuardian helps administrators understand the activity visible on a small, authorised local network. It discovers connected devices, maintains device histories, learns traffic baselines and highlights observations that deserve investigation. An authenticated browser dashboard brings the evidence, traffic visualisations and suggested mitigation steps together.
+
+The project is designed as a lightweight, locally hosted academic prototype for home networks, computer laboratories and small organisations. It evolved from the team's original NetSentry implementation into NetGuardian 2.0.
+
+### Why NetGuardian?
+
+- **Visibility:** Identify recently observed devices and retain a history of known endpoints.
+- **Context:** Explore traffic trends for a selected device, including its last 24 clock-hour buckets.
+- **Detection:** Combine explainable rules with per-device machine learning to identify unusual behaviour.
+- **Investigation:** Review incident evidence, IP indicator matches and recommended mitigation actions.
+- **Privacy:** Store selected network metadata locally and avoid retaining application payloads.
+
+## Features
+
+| Module | Capabilities |
+| :--- | :--- |
+| **Device discovery** | Local ARP discovery, ARP cache and observed source traffic; MAC/IP inventory and available hostname/vendor clues |
+| **Device identity** | Offline OUI lookup, available mDNS names and selected DHCP request fingerprints |
+| **Traffic monitoring** | Byte and packet counts, protocol summaries and historical traffic trends |
+| **Hourly Traffic** | Per-device graphs and data tables, observed bytes or packets, peak hour and observation coverage |
+| **Anomaly detection** | New devices, quiet-hours activity, traffic-volume outliers, IP/MAC conflicts and possible port scans |
+| **Machine learning** | Device-specific Isolation Forest models, baseline readiness and anomaly scores |
+| **Attack Intelligence** | Incident categories, severity, source/destination evidence, risk explanations and mitigation guidance |
+| **Threat indicators** | Local analyst-maintained IPv4 indicator list and observed destination matches |
+| **Dashboard** | Authentication, configurable monitoring, logical network visualisation, trusted devices and acknowledged alerts |
+| **Reporting** | Downloadable CSV/PDF incident reports, optional email and Discord notifications |
+| **Deployment** | One-click Windows launcher and a clearly labelled offline synthetic demonstration |
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A["Authorised local IPv4 network"] --> B["Device discovery and packet metadata"]
+    B --> C["Interval validation and feature extraction"]
+    C --> D["Rule-based detection"]
+    C --> E["Isolation Forest"]
+    C --> F[("SQLite database")]
+    D --> F
+    E --> F
+    D --> G["Optional email and Discord alerts"]
+    E --> G
+    F --> H["Authenticated Flask dashboard"]
+    H --> I["Device inventory and hourly graphs"]
+    H --> J["Attack Intelligence and incident review"]
+    H --> K["CSV and PDF exports"]
 ```
 
-## Functionality
-- ARP cache, authorized local active ARP and observed IPv4 source metadata merged by MAC; recent observations distinguished from historical/cache-only inventory. Not recently observed does not mean proven offline. OUI identification uses the original limited offline manufacturer table; hostnames may be unresolved. No external MAC lookup is used by default.
-- Scanner heartbeat, capture status, SQLite WAL, time-limited historical retention, detection configuration, and extended CSV/PDF incident exports.
-- Attack Intelligence dashboard with incident-category graph, detailed incident inspection, source/destination IP and port metadata, severity/confidence notes, mitigation guidance and a local threat-indicator IP list.
-- Rule checks: newly observed devices, quiet hours, robust median/MAD traffic spike threshold, same-cycle conflicting IP/MAC observations, and a per-interval TCP/UDP destination-port-diversity heuristic for possible port scans. Persistent alert cooldowns apply. A port-scan label is heuristic, not proof of malicious intent.
-- Isolation Forest: 50 valid per-device intervals by default, with at least 10 nonempty samples; only captured sending devices have valid readings. Uneven-duration readings are excluded from model training and prediction. Cached models retrain periodically, contamination 5% (tunable in code; not a measured attack frequency). ML readiness and sample counts appear on the dashboard. No fake model results when history is insufficient. One-Class SVM is included in the offline comparison benchmark, not the live detector.
-- Basic authentication for all dashboard routes, randomly generated password, same-origin mutation protection header, loopback-only binding. This is a single-user local development deployment; no TLS or enterprise RBAC. Do not expose port 5000 to the internet. Restart the browser or clear its HTTP-auth credentials to log out. Set `NETGUARDIAN_PASSWORD` to override the generated password.
-- Logical topology: observed endpoints around monitor, capped at 12 for readability; not a physical network topology or router map. Historical graph shows observed source bytes/second, not whole-network bandwidth. Protocol labels are inferred from port numbers, not decrypted content. Chart is offline, without external JS dependencies.
-- Optional email/Discord notifications: set environment variables `NETGUARDIAN_SMTP_USER`, `NETGUARDIAN_SMTP_PASSWORD`, `NETGUARDIAN_ALERT_RECIPIENT`, `NETGUARDIAN_DISCORD_WEBHOOK` in the scanner terminal. No credentials are shipped. These integrations have not been live-tested; do not send sensitive telemetry to external services without authorization.
+The scanner and dashboard run as separate local processes. SQLite provides persistent storage for their shared observations and review decisions. The dashboard uses WebSocket updates with HTTP polling as a fallback.
 
-## Attack Intelligence use
-1. Open the **Attack Intelligence** tab. The chart is built from incidents actually stored in the local database.
-2. Add an IP indicator only when you have a trustworthy source (for example, a verified CERT or internal security advisory). Record the source and a note.
-3. The scanner compares observed IPv4 packet destination addresses against active indicators (IPv6 capture is not implemented). A match creates an incident with the source device/IP, destination IP, port and protocol where those fields are available.
-4. Select **Inspect** to review evidence, risk and mitigation guidance. Confirm events using DHCP, firewall, endpoint and network-device records before taking action.
-5. The port-scan heuristic defaults to 20 unique destination ports and 25 packets to one target in one scan interval. Tune `port_scan_unique_ports` and `port_scan_min_packets` in Detection settings if required.
+## Detection & Incident Analysis
 
-## Important limits
-This prototype observes only the network traffic visible to its interface (often only local traffic and broadcasts on switched Wi-Fi/Ethernet). Client isolation, sleeping devices, VLANs, Npcap permissions and adapter selection can limit discovery. It does not intercept encrypted content, monitor remote networks, block attacks or prove that a device is malicious. The source-based traffic attribution is not full bidirectional flow accounting. Active scan can only cover the selected private IPv4 LAN; IPv6 discovery is not implemented. The original archived application-specific experimental detectors are not enabled by this release. The port-scan heuristic sees only traffic visible to the selected capture interface and may miss scans or flag authorized diagnostic tools. Threat indicators are manually supplied and are not independently reputation-checked. See `legacy_optional/README.md`. DHCP fingerprinting and actual packet payload inspection are not implemented here. No commercial or real-world detection accuracy is claimed.
+The detector records an advisory observation when a rule or model condition is met. Every observation should be reviewed in context before deciding whether it represents a security incident.
 
-## Files
-- `scanner/main.py` monitoring pipeline; `scanner/scanner.py` discovery; `scanner/traffic_monitor.py` metadata capture.
-- `scanner/db.py` storage and migration; `scanner/detector.py` rules; `scanner/ml_detector.py` Isolation Forest; `scanner/settings.py` validation and persistence.
-- `dashboard/app.py` protected APIs, incident enrichment, local threat-indicator management and report exports; `dashboard/templates/index.html` UI.
-- `scanner/incident_intelligence.py` incident taxonomy, confidence notes and mitigation catalogue.
-- `ATTACK_INTELLIGENCE_GUIDE.md` guide to adding indicators, interpreting events and investigating incidents.
-- `demo.py`, launchers, automated tests, actual test log, synthetic benchmark JSON and test report.
+| Observation | Detection basis | Recommended review |
+| :--- | :--- | :--- |
+| New device | Newly observed MAC address | Verify the device and its owner |
+| Quiet-hours activity | An untrusted device observed during configured hours | Check maintenance and usage schedules |
+| Traffic-volume anomaly | Volume exceeds a robust median/MAD-based threshold | Review downloads, backups and updates |
+| ML behaviour anomaly | An unusual pattern relative to the device's learned baseline | Inspect traffic features and recent behaviour |
+| IP/MAC conflict | More than one fresh MAC address associated with the same IPv4 address | Check DHCP leases, duplicate addresses and possible spoofing |
+| Possible port scan | Unusual destination-port diversity and packet count for one target | Verify authorised diagnostic activity and relevant logs |
+| Threat-indicator match | Observed destination IP matches an active local indicator | Validate the indicator source, freshness and endpoint context |
 
-No original database, private network addresses from your screenshots, cached bytecode or passwords are bundled. Runtime data is created locally. If migrating an older database, back it up first; old observations without validated capture are excluded from model training. Keep this ZIP as source, not as proof of successful Windows testing.
+The Attack Intelligence view groups these observations, displays recorded evidence and provides case-specific guidance. The local indicator list requires manually supplied addresses from trustworthy sources. NetGuardian does not automatically verify remote IP reputation or block connections.
 
-## Hourly device traffic update
-Open **Hourly Traffic** or click **Traffic graph** next to any device. View 24 local clock-hour buckets of observed source traffic and packets, with current-hour and no-data markers, peak hour and an hourly table. See [HOURLY_TRAFFIC_GUIDE.md](HOURLY_TRAFFIC_GUIDE.md) for upgrade instructions, limitations and latest test status.
+## Hourly Traffic Analysis
+
+Select a device from the **Hourly Traffic** tab, or use the **Traffic graph** button beside an inventory entry.
+
+The dashboard presents:
+
+- The previous 23 local clock hours and the current partial hour.
+- Observed byte and packet totals for the selected MAC address.
+- Peak traffic hour and number of hours with valid observations.
+- An expandable table with timestamps, values and valid sample counts.
+- Distinct markers for observed hours, the current partial hour and missing data.
+
+The graph reflects traffic from the observed sending device. It is not a complete measurement of a person's internet usage or download volume. A missing hour represents an absence of valid samples, not zero traffic.
+
+See the [Hourly Traffic Guide](HOURLY_TRAFFIC_GUIDE.md) for the implementation, upgrade instructions and validation details.
+
+## Machine Learning
+
+NetGuardian's live anomaly detector uses **Isolation Forest**, an unsupervised learning method that identifies observations that differ from a device's historical traffic patterns.
+
+Each valid observation supplies four features:
+
+1. Bytes transferred.
+2. Packet count.
+3. Number of distinct destinations.
+4. Local hour of day.
+
+Models use a configurable minimum history of 50 valid samples by default, with at least 10 nonempty observations. Readiness is displayed in the dashboard during baseline collection. Models are refreshed periodically, and irregular-duration samples are excluded from training and scoring.
+
+The model score indicates unusual behaviour rather than a probability of compromise. Routine downloads and software updates may legitimately trigger an anomaly.
+
+## Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| Frontend | HTML5, CSS3, JavaScript, SVG charts |
+| Backend | Python, Flask, Flask-Sock |
+| Network monitoring | Scapy, Npcap, psutil |
+| Device identity | ARP, offline OUI data, Zeroconf/mDNS, selected DHCP metadata |
+| Machine learning | scikit-learn, NumPy |
+| Data storage | SQLite, JSON configuration |
+| Reports & notifications | ReportLab, Python CSV, SMTP, Discord webhooks |
+
+## Quick Start (Windows)
+
+### Prerequisites
+
+- Windows computer with administrator access for authorised packet capture.
+- [Python 3.12](https://www.python.org/downloads/) with the Python launcher.
+- [Npcap](https://npcap.com/) for live packet capture.
+- Internet access during initial dependency installation.
+
+### 1. Get the project
+
+Clone the repository and enter the project directory in Git Bash:
+
+```bash
+git clone https://github.com/adarshvardhansingh12/Net_sentry.git
+cd Net_sentry/network_monitor
+```
+
+Alternatively, download the repository ZIP from GitHub and extract it into a normal writable folder.
+
+### 2. Install dependencies
+
+In File Explorer, double-click `setup.bat` once. This creates the local Python virtual environment and installs the requirements.
+
+Alternatively, from Windows PowerShell inside the project directory:
+
+```powershell
+cmd.exe /c .\setup.bat
+```
+
+### 3. Launch NetGuardian
+
+**For live monitoring:** Double-click `START NETGUARDIAN.bat`, approve the Windows permission prompt and confirm that you are authorised to monitor the network. The launcher starts the scanner and dashboard and opens the local page.
+
+**For a demonstration without packet capture:** Close existing scanner/dashboard processes and double-click `start_demo.bat`. The demo uses fictional devices and generated telemetry, which is explicitly labelled.
+
+Open the dashboard at:
+
+> **http://127.0.0.1:5000**
+
+- Username: `admin`
+- Password: use the password printed in the dashboard terminal or stored locally in `data/dashboard_password.txt`.
+
+Keep the relevant processes running during use. To stop monitoring, press Ctrl+C in the scanner and dashboard terminals.
+
+### Troubleshooting
+
+| Symptom | Suggested check |
+| :--- | :--- |
+| No devices or traffic appear | Confirm Npcap is installed and capture permissions are granted. In Detection settings, choose the real Wi-Fi/Ethernet adapter rather than a VPN or virtual adapter. Restart the scanner after saving. |
+| ML status shows learning | Allow the device to collect enough valid interval samples. Check capture and observation counts. |
+| Dashboard does not open | Confirm the dashboard process is running and port 5000 is available. |
+| PowerShell cannot execute a batch file directly | Use `cmd.exe /c .\setup.bat` or the corresponding launcher, or double-click in File Explorer. |
+
+## Optional Notifications
+
+After setup, use `configure_notifications.bat` to configure Gmail SMTP and/or a Discord webhook. The configuration utility saves credentials locally and sends a labelled synthetic connectivity check.
+
+Only use accounts and private channels you control. Default dispatched notices contain the observation category and severity, with details available in the local dashboard. Never publish the generated notification configuration, credentials or webhook URL.
+
+## Testing & Validation
+
+Run the automated suite in your configured Windows environment by double-clicking `run_tests.bat`, or run:
+
+```powershell
+cmd.exe /c .\run_tests.bat
+```
+
+### Recorded release checks
+
+| Release / check | Passed | Skipped | Failed |
+| :--- | ---: | ---: | ---: |
+| Earlier Attack Intelligence suite | 44 | 0 | 0 |
+| Hourly Traffic release suite | 38 | 12 | 0 |
+| Hourly database subset (included in the latest suite) | 4 | 0 | 0 |
+
+The latest archived run discovered 50 checks. Twelve were skipped because Flask or Scapy dependencies were unavailable in that test environment. Compilation and selected frontend logic checks passed. Full browser rendering and real network coverage still require target-environment validation.
+
+### Synthetic ML benchmark
+
+The recorded benchmark used 500 generated normal samples for training and a separate holdout of 200 normal and 100 anomalous samples.
+
+| Model | Accuracy | Precision | Recall | False positive rate |
+| :--- | ---: | ---: | ---: | ---: |
+| Isolation Forest (live model) | 82.3% | 88.5% | 54.0% | 3.5% |
+| One-Class SVM (offline comparison) | 94.7% | 86.2% | 100.0% | 8.0% |
+
+These figures describe the generated dataset only. They do not establish production security effectiveness or real-world attack detection accuracy. One-Class SVM is a benchmark comparison and is not used by the live scanner.
+
+Supporting evidence: [Test report](TEST_REPORT.md) · [Earlier test log](TEST_RUN.txt) · [Latest test log](HOURLY_TRAFFIC_TEST_RUN.txt) · [Benchmark results](benchmark_results.json)
+
+## Project Structure
+
+```text
+network_monitor/
+├── scanner/
+│   ├── main.py                    # Monitoring pipeline
+│   ├── scanner.py                 # Device discovery
+│   ├── traffic_monitor.py         # Packet metadata collection
+│   ├── detector.py                # Rule-based detection
+│   ├── ml_detector.py             # Isolation Forest
+│   ├── identity.py                # Device identity enrichment
+│   ├── incident_intelligence.py   # Incident context and guidance
+│   ├── db.py                      # SQLite persistence
+│   ├── settings.py                # Validated configuration
+│   └── alerts.py                  # Optional notifications
+├── dashboard/
+│   ├── app.py                     # Authenticated Flask APIs
+│   └── templates/index.html       # Browser dashboard
+├── tests/                         # Automated tests and benchmark
+├── legacy_optional/               # Archived experimental modules
+├── demo.py                        # Synthetic demonstration
+├── setup.bat
+├── START NETGUARDIAN.bat
+├── run_tests.bat
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+Runtime data is created locally after installation. Archived experimental modules are kept separately and are not enabled in the active monitoring pipeline.
+
+## Scope & Limitations
+
+- NetGuardian observes IPv4 metadata visible at its selected capture interface. Switches, Wi-Fi isolation, VLANs and sleeping devices can limit coverage.
+- The topology view is a logical summary of observed endpoints rather than a verified physical network map.
+- Attack labels and threat-indicator matches require investigation. The application does not automatically block traffic, quarantine endpoints or change firewall rules.
+- Application payloads are not retained; device identifiers and local logs still require appropriate protection.
+- The dashboard is a loopback-only, single-user prototype with Basic authentication. Do not expose port 5000 to the public internet.
+
+## Future Scope
+
+- Adapter selection with capture-health diagnostics.
+- Longer historical ranges and side-by-side device traffic comparison.
+- More representative labelled evaluations of anomaly detection and false positives.
+- Trusted threat-feed integration with indicator expiry and provenance.
+- IPv6 support and authorised gateway-based telemetry for improved visibility.
+- Role-based access, encrypted transport and stronger audit capabilities for shared deployments.
+
+## Project Team
+
+Developed as an academic cybersecurity project at the Model Institute of Engineering and Technology (MIET), Jammu.
+
+| Member | Contribution |
+| :--- | :--- |
+| **Adarshvardhan Singh** | Team leader · Network scanning and device discovery |
+| **Arhnat Dev Singh** | Anomaly detection and detection logic |
+| **Lincy Pandit** | Dashboard development and visualisation |
+| **Shavita Raina** | Testing and validation |
+
+## Documentation
+
+- [One-click Windows start](ONE_CLICK_START.md)
+- [Attack Intelligence guide](ATTACK_INTELLIGENCE_GUIDE.md)
+- [Hourly Traffic guide](HOURLY_TRAFFIC_GUIDE.md)
+- [Testing and validation report](TEST_REPORT.md)
+
+---
+
+<div align="center">
+
+**NetGuardian — Understand your network. Investigate unusual activity.**
+
+*For academic and authorised defensive monitoring purposes only.*
+
+</div>
